@@ -1764,11 +1764,6 @@ html[dir="rtl"] .lesson-nav .arrow {
   font-weight: 700;
 }
 
-.footer-credits {
-  margin: 0;
-  font-size: 0.8rem;
-}
-
 .footer-actions {
   display: grid;
   gap: 0.5rem;
