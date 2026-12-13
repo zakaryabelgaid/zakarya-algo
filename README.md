@@ -1,4 +1,4 @@
-# Belgaid Study · بلقايد ستادي
+# Zakarya Algo · زكرياء ألغو
 
 A free static revision website for C algorithms, in **French (default)**, **Arabic (RTL)** and **English**.
 
@@ -40,7 +40,7 @@ Astro prints the local URL (usually <http://localhost:4321>). The root URL redir
 ## Project structure
 
 ```text
-belgaid-study/
+zakarya-algo/
 ├─ astro.config.mjs
 ├─ package.json
 ├─ vercel.json
@@ -77,9 +77,9 @@ belgaid-study/
    ```bash
    git init
    git add .
-   git commit -m "Belgaid Study"
+   git commit -m "Zakarya Algo"
    git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/belgaid-study.git
+   git remote add origin https://github.com/YOUR-USERNAME/zakarya-algo.git
    git push -u origin main
    ```
 
@@ -93,9 +93,9 @@ belgaid-study/
 
 The included `vercel.json` enables clean URLs, trailing slashes, security headers and long-term caching for Astro assets.
 
-The configured public URL is `https://belgaidstudy.vercel.app` and the GitHub repository is
-`https://github.com/zakaryabelgaid/belgaid_study`. The Vercel project is named `belgaid_study`;
-Vercel removes the underscore in the generated `vercel.app` hostname. If you rename either project, update:
+The configured public URL is `https://zakarya-algo.vercel.app` and the GitHub repository is
+`https://github.com/zakaryabelgaid/zakarya-algo`. The Vercel project is named `zakarya-algo`.
+If you rename either project, update:
 - `site` in `astro.config.mjs` (used by the sitemap and canonical URLs)
 - `url` and `github` in `src/config/site.ts`
 

@@ -16,7 +16,7 @@ export type Lang = keyof typeof languages;
 
 export const ui = {
   fr: {
-    "site.name": "Belgaid Study",
+    "site.name": "Zakarya Algo",
     "site.tagline": "Apprendre et réviser l'algorithmique en C.",
     "nav.home": "Accueil",
     "nav.lessons": "Cours",
@@ -88,7 +88,7 @@ export const ui = {
     "a11y.skip": "Aller au contenu",
   },
   ar: {
-    "site.name": "بلقايد ستادي",
+    "site.name": "زكرياء ألغو",
     "site.tagline": "تعلّم وراجع الخوارزميات بلغة C.",
     "nav.home": "الرئيسية",
     "nav.lessons": "الدروس",
@@ -160,7 +160,7 @@ export const ui = {
     "a11y.skip": "انتقل إلى المحتوى",
   },
   en: {
-    "site.name": "Belgaid Study",
+    "site.name": "Zakarya Algo",
     "site.tagline": "Learn and revise C algorithms.",
     "nav.home": "Home",
     "nav.lessons": "Lessons",

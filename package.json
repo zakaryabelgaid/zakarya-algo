@@ -1,9 +1,9 @@
 {
-  "name": "belgaid-study",
+  "name": "zakarya-algo",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Belgaid Study - learning and revising C algorithms, in French, Arabic and English.",
+  "description": "Zakarya Algo - learning and revising C algorithms, in French, Arabic and English.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist",
