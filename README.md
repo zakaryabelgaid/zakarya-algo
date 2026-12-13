@@ -93,8 +93,9 @@ belgaid-study/
 
 The included `vercel.json` enables clean URLs, trailing slashes, security headers and long-term caching for Astro assets.
 
-The configured public URL is `https://belgaid_study.vercel.app` and the GitHub repository is
-`https://github.com/zakaryabelgaid/belgaid_study`. If you rename either project, update:
+The configured public URL is `https://belgaidstudy.vercel.app` and the GitHub repository is
+`https://github.com/zakaryabelgaid/belgaid_study`. The Vercel project is named `belgaid_study`;
+Vercel removes the underscore in the generated `vercel.app` hostname. If you rename either project, update:
 - `site` in `astro.config.mjs` (used by the sitemap and canonical URLs)
 - `url` and `github` in `src/config/site.ts`
 

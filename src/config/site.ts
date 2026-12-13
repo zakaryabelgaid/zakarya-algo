@@ -6,6 +6,6 @@ export const site = {
   taglineEn: "Learn and revise C algorithms.",
   email: "zakarya.belgaid@gmail.com",
   github: "https://github.com/zakaryabelgaid/belgaid_study",
-  url: "https://belgaid_study.vercel.app",
+  url: "https://belgaidstudy.vercel.app",
   ogImage: "/og-image.png",
 } as const;

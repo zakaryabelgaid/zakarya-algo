@@ -3,7 +3,7 @@ import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
-  site: "https://belgaid_study.vercel.app",
+  site: "https://belgaidstudy.vercel.app",
   output: "static",
   trailingSlash: "always",
   i18n: {
