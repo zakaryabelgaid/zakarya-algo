@@ -1,0 +1,204 @@
+---
+slug: fonctions
+order: 7
+year: 1
+semester: 2
+title: "Les fonctions"
+description: "Découper un programme en fonctions réutilisables : prototypes, paramètres, retour, portée et passage par valeur."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Une **fonction** est un bloc de code nommé, réutilisable, qui reçoit des **paramètres** et peut **retourner** une valeur. Elle découpe un grand problème en petits morceaux simples à tester. En C, une fonction doit être **déclarée (prototype)** avant son utilisation, ou définie avant `main`.
+
+## À retenir
+
+- Forme : `type nom(type1 p1, type2 p2) { ... return valeur; }`
+- `void` = ne retourne rien.
+- **Passage par valeur** : la fonction travaille sur une **copie** des paramètres.
+- Pour modifier l'original : passer un **pointeur** (voir cours Pointeurs).
+- Un **tableau** passé à une fonction est passé par adresse : la fonction peut le modifier. Il faut aussi passer sa **taille**.
+- **Portée** : une variable locale n'existe que dans sa fonction.
+
+## Exemple
+
+```c
+#include <stdio.h>
+
+int max2(int a, int b);                 /* prototype */
+int somme_tab(const int t[], int n);
+void increment(int x);
+
+int main(void) {
+    int t[4] = {3, 9, 2, 7};
+    printf("max2 = %d\n", max2(4, 11));
+    printf("somme = %d\n", somme_tab(t, 4));
+
+    int a = 5;
+    increment(a);
+    printf("a = %d\n", a);
+    return 0;
+}
+
+int max2(int a, int b) { return (a > b) ? a : b; }
+
+int somme_tab(const int t[], int n) {
+    int s = 0;
+    for (int i = 0; i < n; i++) s += t[i];
+    return s;
+}
+
+void increment(int x) { x++; }
+```
+
+### Résultat
+
+```text
+max2 = 11
+somme = 21
+a = 5
+```
+
+## Trace d'exécution
+
+Pile d'appels de `max2(4, 11)` :
+
+<div class="trace" dir="ltr">
+
+| Step | Stack (top → bottom) |
+|---|---|
+| 1 | `main` |
+| 2 | `max2(a=4, b=11)` , `main` |
+| 3 | `max2` returns 11 → removed; `main` continues |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** une fonction = une tâche. Si vous ne pouvez pas la décrire en une phrase, découpez-la.
+- Nommez clairement : `est_premier`, `somme_tab`, `afficher_tab`.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** `increment(a)` ne change pas `a` (passage par valeur).
+- **Piège :** `sizeof(t)` **dans** la fonction donne la taille d'un pointeur, pas du tableau. Passez `n`.
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Écrire `int puissance(int x, int n)` qui calcule `x^n` sans utiliser `pow`.
+
+</div>
+
+<div slot="hint">
+
+Multipliez `n` fois, en partant de 1.
+
+</div>
+
+<div slot="solution">
+
+```c
+int puissance(int x, int n) {
+    int r = 1;
+    for (int i = 0; i < n; i++) r *= x;
+    return r;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Pour `n = 0` la boucle ne tourne pas et on retourne 1 (`x^0 = 1`).
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+Qu'affiche ce programme ?
+
+```c
+void f(int x) { x = x * 2; }
+int main(void) {
+    int a = 5;
+    f(a);
+    printf("%d", a);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+Passage par valeur ou par adresse ?
+
+</div>
+
+<div slot="solution">
+
+**Solution :** `5`
+
+</div>
+
+<div slot="explanation">
+
+`f` modifie sa copie `x`, pas `a`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+Écrire `void min_max(const int t[], int n, int *min, int *max)` qui « retourne » deux valeurs.
+
+</div>
+
+<div slot="hint">
+
+Une fonction ne retourne qu'une valeur ; utilisez des pointeurs pour les autres.
+
+</div>
+
+<div slot="solution">
+
+```c
+void min_max(const int t[], int n, int *min, int *max) {
+    *min = *max = t[0];
+    for (int i = 1; i < n; i++) {
+        if (t[i] < *min) *min = t[i];
+        if (t[i] > *max) *max = t[i];
+    }
+}
+/* in main: int lo, hi; min_max(t, 4, &lo, &hi); */
+```
+
+</div>
+
+<div slot="explanation">
+
+Les paramètres-pointeurs servent de « sorties ».
+
+</div>
+
+</Exercise>

@@ -1,0 +1,47 @@
+---
+import type { CollectionEntry } from "astro:content";
+import type { Lang } from "../i18n/ui";
+import { useTranslations } from "../i18n/utils";
+
+interface Props {
+  prev?: CollectionEntry<"lessons">;
+  next?: CollectionEntry<"lessons">;
+  lang: Lang;
+}
+
+const { prev, next, lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<nav class="lesson-nav" aria-label={t("nav.lessons")}>
+  {
+    prev ? (
+      <a class="lesson-nav-link prev" href={`/${lang}/lessons/${prev.data.slug}/`}>
+        <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>
+          <span class="lesson-nav-label">{t("lesson.prev")}</span>
+          <span class="lesson-nav-title">{prev.data.title}</span>
+        </span>
+      </a>
+    ) : (
+      <span class="lesson-nav-link placeholder" aria-hidden="true"></span>
+    )
+  }
+  {
+    next ? (
+      <a class="lesson-nav-link next" href={`/${lang}/lessons/${next.data.slug}/`}>
+        <span>
+          <span class="lesson-nav-label">{t("lesson.next")}</span>
+          <span class="lesson-nav-title">{next.data.title}</span>
+        </span>
+        <svg class="icon arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+    ) : (
+      <span class="lesson-nav-link placeholder" aria-hidden="true"></span>
+    )
+  }
+</nav>

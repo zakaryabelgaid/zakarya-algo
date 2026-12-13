@@ -1,0 +1,213 @@
+---
+slug: pointeurs
+order: 6
+year: 1
+semester: 2
+title: "Les pointeurs"
+description: "Comprendre les adresses, le déréférencement, les pointeurs de fonctions et l'allocation dynamique avec malloc et free."
+minutes: 35
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Chaque variable est stockée à une **adresse** en mémoire. Un **pointeur** est une variable qui contient une adresse. `&x` donne l'adresse de `x`, et `*p` donne la valeur **pointée** par `p`. Les pointeurs permettent de modifier une variable depuis une fonction et de gérer la mémoire **dynamique** (`malloc` / `free`).
+
+## À retenir
+
+- Déclaration : `int *p;` ; affectation : `p = &x;` ; lecture/écriture : `*p`.
+- `NULL` = pointeur qui ne pointe sur rien. Ne **jamais** déréférencer `NULL`.
+- Un tableau `t` est (presque) l'adresse de `t[0]` : `t[i]` équivaut à `*(t + i)`.
+- Arithmétique : `p + 1` avance d'un **élément** (pas d'un octet).
+- Allocation dynamique : `int *t = malloc(n * sizeof(int));` puis `free(t);`.
+- Pointeur sur structure : `p->champ` équivaut à `(*p).champ`.
+
+## Exemple
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+void echanger(int *a, int *b) {
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+int main(void) {
+    int x = 5, y = 9;
+    int *p = &x;
+    *p = *p + 2;                     /* x becomes 7 */
+    printf("x=%d\n", x);
+
+    echanger(&x, &y);
+    printf("x=%d y=%d\n", x, y);
+
+    int n = 4;
+    int *t = malloc(n * sizeof(int));
+    if (t == NULL) return 1;
+    for (int i = 0; i < n; i++) t[i] = i * i;
+    for (int i = 0; i < n; i++) printf("%d ", t[i]);
+    printf("\n");
+    free(t);
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+x=7
+x=9 y=7
+0 1 4 9 
+```
+
+## Trace d'exécution
+
+`echanger(&x, &y)` avec x = 7, y = 9 (les adresses sont illustratives) :
+
+<div class="trace" dir="ltr">
+
+| Variable | Address | Before | After |
+|---|---|---|---|
+| `x` | 1000 | 7 | 9 |
+| `y` | 1004 | 9 | 7 |
+| `a` (= &x) | 2000 | 1000 | 1000 |
+| `b` (= &y) | 2008 | 1004 | 1004 |
+| `tmp` | 2016 | – | 7 |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** lisez `int *p` comme « `*p` est un `int` ».
+- Pour modifier une variable dans une fonction : passez son **adresse**.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** ne retournez jamais l'adresse d'une **variable locale** : elle disparaît à la fin de la fonction.
+- **Piège :** chaque `malloc` doit avoir son `free` (sinon **fuite mémoire**), et on ne fait **pas** `free` deux fois.
+- **Piège :** un pointeur non initialisé pointe n'importe où. Initialisez-le à `NULL`.
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Écrire une fonction `echanger(int *a, int *b)` et l'utiliser dans `main`.
+
+</div>
+
+<div slot="hint">
+
+Dans la fonction, utilisez `*a` et `*b`. Dans `main`, appelez avec `&x, &y`.
+
+</div>
+
+<div slot="solution">
+
+```c
+void echanger(int *a, int *b) {
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+/* in main: echanger(&x, &y); */
+```
+
+</div>
+
+<div slot="explanation">
+
+La fonction reçoit des **copies des adresses**, mais elle écrit dans les **vraies** variables.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+Qu'affiche ce code ?
+
+```c
+int a = 5, *p = &a;
+*p = *p + 2;
+printf("%d", a);
+```
+
+</div>
+
+<div slot="hint">
+
+`p` pointe sur `a`.
+
+</div>
+
+<div slot="solution">
+
+**Solution :** `7`
+
+</div>
+
+<div slot="explanation">
+
+Modifier `*p` modifie `a`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+Lire `n`, allouer dynamiquement un tableau de `n` entiers, le remplir, afficher la somme, puis libérer la mémoire.
+
+</div>
+
+<div slot="hint">
+
+Testez si `malloc` retourne `NULL`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+int main(void) {
+    int n, somme = 0;
+    scanf("%d", &n);
+    int *t = malloc(n * sizeof(int));
+    if (t == NULL) { printf("Memoire insuffisante\n"); return 1; }
+    for (int i = 0; i < n; i++) {
+        scanf("%d", &t[i]);
+        somme += t[i];
+    }
+    printf("Somme = %d\n", somme);
+    free(t);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+On peut utiliser `t[i]` comme un tableau normal. `free(t)` rend la mémoire au système.
+
+</div>
+
+</Exercise>

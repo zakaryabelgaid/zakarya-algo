@@ -1,0 +1,194 @@
+---
+import Base from "../../layouts/Base.astro";
+import { languages, type Lang } from "../../i18n/ui";
+import { getLangFromUrl, useTranslations } from "../../i18n/utils";
+
+export function getStaticPaths() {
+  return Object.keys(languages).map((lang) => ({ params: { lang } }));
+}
+
+const lang = getLangFromUrl(Astro.url) as Lang;
+const t = useTranslations(lang);
+
+const sections: Record<
+  Lang,
+  { title: string; ordered: boolean; items: string[] }[]
+> = {
+  fr: [
+    {
+      title: "Comment étudier l'algorithmique",
+      ordered: true,
+      items: [
+        "Ne lisez pas seulement : **tapez et exécutez** chaque exemple.",
+        "Faites la **trace à la main** (tableau des variables) avant d'écrire du code.",
+        "Cherchez la solution seul(e) 20 minutes **avant** de regarder la correction.",
+        "Refaites les exercices une semaine plus tard sans regarder.",
+        "Expliquez un algorithme à voix haute à un camarade.",
+      ],
+    },
+    {
+      title: "Méthode pour un exercice d'examen",
+      ordered: true,
+      items: [
+        "Reformulez : quelles sont les **entrées**, les **sorties** ?",
+        "Testez sur un **petit exemple** à la main.",
+        "Écrivez l'algorithme en **pseudo-code**, puis en C.",
+        "Vérifiez les **cas limites** : tableau vide, n = 0, n = 1, valeurs négatives.",
+        "Donnez la **complexité**.",
+      ],
+    },
+    {
+      title: "Checklist de débogage",
+      ordered: false,
+      items: [
+        "Ai-je mis `&` dans `scanf` ? (`scanf(\"%d\", &n)`)",
+        "`=` ou `==` dans le `if` ?",
+        "Les indices du tableau vont de `0` à `n-1`.",
+        "Ai-je initialisé mes variables (somme = 0, compteur = 0) ?",
+        "Ma boucle s'arrête-t-elle ? (la condition change-t-elle ?)",
+        "`malloc` : ai-je testé `NULL` et fait `free` ?",
+        "Chaîne : y a-t-il la place pour le `'\\0'` ?",
+        "Récursivité : ai-je un cas de base ?",
+      ],
+    },
+  ],
+  en: [
+    {
+      title: "How to study algorithms",
+      ordered: true,
+      items: [
+        "Don't just read: **type and run** every example.",
+        "Do the **trace by hand** (variable table) before writing code.",
+        "Try the solution alone for 20 minutes **before** looking at the correction.",
+        "Redo the exercises a week later without looking.",
+        "Explain an algorithm out loud to a classmate.",
+      ],
+    },
+    {
+      title: "Method for an exam exercise",
+      ordered: true,
+      items: [
+        "Rephrase: what are the **inputs**, the **outputs**?",
+        "Test on a **small example** by hand.",
+        "Write the algorithm in **pseudo-code**, then in C.",
+        "Check **edge cases**: empty array, n = 0, n = 1, negative values.",
+        "Give the **complexity**.",
+      ],
+    },
+    {
+      title: "Debugging checklist",
+      ordered: false,
+      items: [
+        "Did I put `&` in `scanf`? (`scanf(\"%d\", &n)`)",
+        "`=` or `==` in the `if`?",
+        "Array indices go from `0` to `n-1`.",
+        "Did I initialize my variables (sum = 0, counter = 0)?",
+        "Does my loop stop? (does the condition change?)",
+        "`malloc`: did I test `NULL` and call `free`?",
+        "String: is there room for the `'\\0'`?",
+        "Recursion: do I have a base case?",
+      ],
+    },
+  ],
+  ar: [
+    {
+      title: "كيف تدرس الخوارزميات",
+      ordered: true,
+      items: [
+        "لا تكتفِ بالقراءة: **اكتب كل مثال ونفّذه** بنفسك.",
+        "قم بـ**التتبّع يدويًا** (جدول المتغيّرات) قبل كتابة الكود.",
+        "حاول الحلّ وحدك 20 دقيقة **قبل** النظر إلى التصحيح.",
+        "أعد حلّ التمارين بعد أسبوع دون مساعدة.",
+        "اشرح الخوارزمية بصوت عالٍ لزميلك.",
+      ],
+    },
+    {
+      title: "منهجية حلّ تمرين في الامتحان",
+      ordered: true,
+      items: [
+        "أعد صياغة المسألة: ما هي **المدخلات** وما هي **المخرجات**؟",
+        "جرّب على **مثال صغير** بشكل يدوي.",
+        "اكتب الخوارزمية بـ**الشبه-كود** ثم بلغة C.",
+        "تحقّق من **الحالات الحدّية**: مصفوفة فارغة، n = 0، n = 1، قيم سالبة.",
+        "أعطِ **التعقيد**.",
+      ],
+    },
+    {
+      title: "قائمة التصحيح (Debug)",
+      ordered: false,
+      items: [
+        "هل نسيت `&` في `scanf`؟ (`scanf(\"%d\", &n)`)",
+        "هل كتبت `=` بدل `==` في الشرط؟",
+        "فهارس المصفوفة تبدأ من `0` وتنتهي عند `n-1`.",
+        "هل هيّأت المتغيّرات (المجموع = 0، العدّاد = 0)؟",
+        "هل تتوقّف الحلقة؟ (هل يتغيّر شرط التوقف؟)",
+        "مع `malloc`: هل اختبرت `NULL` وهل استعملت `free`؟",
+        "السلسلة: هل يوجد مكان للرمز `'\\0'`؟",
+        "العودية: هل يوجد حالة أساسية (cas de base)؟",
+      ],
+    },
+  ],
+};
+
+const escapeHtml = (value: string) =>
+  value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+const inline = (value: string) =>
+  escapeHtml(value)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+---
+
+<Base
+  title={t("nav.tips")}
+  description={
+    lang === "ar"
+      ? "نصائح ومنهجية لدراسة الخوارزميات بلغة C."
+      : lang === "en"
+        ? "Tips and method for learning C algorithms."
+        : "Conseils et méthode pour apprendre l'algorithmique en C."
+  }
+>
+  <main id="main" class="page" data-pagefind-body>
+    <header class="page-header">
+      <p class="lesson-kicker">{t("nav.tips")}</p>
+      <h1>{t("nav.tips")}</h1>
+      <p>
+        {
+          lang === "ar"
+            ? "منهجية بسيطة للدراسة، لحلّ التمارين في الامتحان، وللتصحيح السريع."
+            : lang === "en"
+              ? "A simple method to study, solve an exam exercise and debug quickly."
+              : "Une méthode simple pour étudier, réussir un exercice d'examen et déboguer rapidement."
+        }
+      </p>
+    </header>
+
+    <div class="tips-grid">
+      {
+        sections[lang].map((section) => (
+          <section class="tips-section">
+            <h2>{section.title}</h2>
+            {section.ordered ? (
+              <ol>
+                {section.items.map((item) => (
+                  <li>
+                    <Fragment set:html={inline(item)} />
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <ul>
+                {section.items.map((item) => (
+                  <li>
+                    <Fragment set:html={inline(item)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))
+      }
+    </div>
+  </main>
+</Base>

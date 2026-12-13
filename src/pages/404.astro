@@ -1,0 +1,35 @@
+---
+import Base from "../layouts/Base.astro";
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<Base title={t("notfound")} description={t("notfound.text")}>
+  <Fragment slot="head"><meta name="robots" content="noindex" /></Fragment>
+
+  <main id="main" class="notfound">
+    <p class="notfound-code" aria-hidden="true">404</p>
+    <h1>{t("notfound")}</h1>
+    <p>{t("notfound.text")}</p>
+
+    <div class="notfound-langs">
+      <section class="notfound-lang" lang="fr" dir="ltr">
+        <h2>Page introuvable</h2>
+        <p>Cette page n'existe pas (ou plus). Retourne à l'accueil pour continuer.</p>
+        <a class="btn btn-primary" href="/fr/">Retour à l'accueil</a>
+      </section>
+      <section class="notfound-lang" lang="ar" dir="rtl">
+        <h2>الصفحة غير موجودة</h2>
+        <p>هذه الصفحة غير موجودة (أو لم تعد موجودة). ارجع إلى الرئيسية للمتابعة.</p>
+        <a class="btn btn-primary" href="/ar/">العودة إلى الرئيسية</a>
+      </section>
+      <section class="notfound-lang" lang="en" dir="ltr">
+        <h2>Page not found</h2>
+        <p>This page doesn't exist (or no longer does). Go back home to continue.</p>
+        <a class="btn btn-primary" href="/en/">Back home</a>
+      </section>
+    </div>
+  </main>
+</Base>

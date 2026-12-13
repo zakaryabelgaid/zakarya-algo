@@ -1,0 +1,224 @@
+---
+slug: piles-files
+order: 12
+year: 2
+semester: null
+title: "المكدّسات (LIFO) والطوابير (FIFO)"
+description: "تنفيذ المكدّس والطابور في C بالمصفوفات: push، pop، enqueue، dequeue والطابور الدائري."
+minutes: 35
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+**المكدّس (Pile / Stack)** بنية يكون فيها **آخر** عنصر دخل هو **أوّل** عنصر يخرج: **LIFO** (Last In, First Out)، مثل كومة أطباق. **الطابور (File / Queue)** بنية يكون فيها **أوّل** عنصر دخل هو **أوّل** عنصر يخرج: **FIFO** (First In, First Out)، مثل طابور الانتظار أمام الشباك.
+
+## للتذكير
+
+- المكدّس: `push` (إضافة)، `pop` (حذف)، `peek` (قراءة القمّة)، `is_empty`، `is_full`. كل شيء يحدث عند **القمّة**.
+- الطابور: `enqueue` (إدخال من **الذيل**)، `dequeue` (إخراج من **الرأس**)، `is_empty`، `is_full`.
+- التنفيذ بواسطة **مصفوفة** (حجم ثابت) أو **قائمة مترابطة** (حجم ديناميكي).
+- الطابور **الدائري**: نستعمل `% MAX` لإعادة استعمال الخانات المحرّرة في بداية المصفوفة.
+- كل هذه العمليات تتمّ في **O(1)**.
+- التطبيقات: المكدّس ← التراجع (undo)، استدعاءات الدوال، التحقّق من الأقواس، حساب التعابير؛ الطابور ← الطباعة، جدولة العمليات، البحث بالعرض (BFS).
+- أخطاء كلاسيكية: **underflow** (حذف من مكدّس فارغ) و**overflow** (إضافة إلى مكدّس ممتلئ).
+
+## مثال
+
+```c
+#include <stdio.h>
+#define MAX 100
+
+/* ---------- Stack (array) ---------- */
+typedef struct { int data[MAX]; int top; } Stack;
+
+void s_init(Stack *s)           { s->top = -1; }
+int  s_empty(const Stack *s)    { return s->top == -1; }
+int  s_full(const Stack *s)     { return s->top == MAX - 1; }
+int  push(Stack *s, int x)      { if (s_full(s))  return 0; s->data[++s->top] = x; return 1; }
+int  pop(Stack *s, int *x)      { if (s_empty(s)) return 0; *x = s->data[s->top--]; return 1; }
+
+/* ---------- Circular queue (array) ---------- */
+typedef struct { int data[MAX]; int head, size; } Queue;
+
+void q_init(Queue *q)           { q->head = 0; q->size = 0; }
+int  enqueue(Queue *q, int x)   { if (q->size == MAX) return 0;
+                                  q->data[(q->head + q->size) % MAX] = x; q->size++; return 1; }
+int  dequeue(Queue *q, int *x)  { if (q->size == 0) return 0;
+                                  *x = q->data[q->head]; q->head = (q->head + 1) % MAX; q->size--; return 1; }
+
+int main(void) {
+    Stack s; Queue q; int v;
+    s_init(&s); q_init(&q);
+    for (int i = 1; i <= 3; i++) { push(&s, i); enqueue(&q, i); }
+
+    printf("Stack: ");
+    while (pop(&s, &v)) printf("%d ", v);
+    printf("\nQueue: ");
+    while (dequeue(&q, &v)) printf("%d ", v);
+    printf("\n");
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+Stack: 3 2 1 
+Queue: 1 2 3 
+```
+
+## تتبّع التنفيذ
+
+عمليات على مكدّس:
+
+<div class="trace" dir="ltr">
+
+| Operation | Stack (bottom → top) | Returned |
+|---|---|---|
+| push(5) | 5 | |
+| push(8) | 5 8 | |
+| push(2) | 5 8 2 | |
+| pop() | 5 8 | 2 |
+| pop() | 5 | 8 |
+| push(7) | 5 7 | |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** المكدّس = **آخر من وصل أوّل من يخرج**؛ الطابور = **أوّل من وصل أوّل من يخرج**.
+- **لعكس** تسلسل (سلسلة نصية، مصفوفة) استعمل مكدّسًا: ما يدخل أوّلًا يخرج أخيرًا.
+- الطابور الدائري: يتقدّم `head` بالعبارة `(head + 1) % MAX` وإلا ضيّعنا الخانات المحرّرة.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** اختبر دائمًا `is_empty` قبل `pop`/`dequeue` و`is_full` قبل `push`/`enqueue`.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="predict">
+
+<div slot="statement">
+
+ننفّذ على مكدّس فارغ: `push(1)`، `push(2)`، `pop()`، `push(3)`، `push(4)`، `pop()`. ما هو المحتوى النهائي (من القاع إلى القمّة)؟
+
+</div>
+
+<div slot="hint">
+
+`pop` تحذف دائمًا **آخر** عنصر أُضيف.
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `1 3`
+
+</div>
+
+<div slot="explanation">
+
+1 ← 1 2 ← (حذف 2) 1 ← 1 3 ← 1 3 4 ← (حذف 4) 1 3.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="easy" type="write">
+
+<div slot="statement">
+
+اعكس سلسلة نصية باستعمال مكدّس.
+
+</div>
+
+<div slot="hint">
+
+أضف كل المحارف إلى المكدّس ثم أخرجها بالترتيب.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    char s[100], st[100];
+    int top = -1;
+    scanf("%99s", s);
+    int n = (int)strlen(s);
+
+    for (int i = 0; i < n; i++) st[++top] = s[i];     /* push */
+    for (int i = 0; i < n; i++) s[i] = st[top--];     /* pop  */
+
+    printf("%s\n", s);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+آخر محرف أُضيف هو أوّل محرف يخرج: يصبح الترتيب معكوسًا.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+تحقّق من أنّ التعبير تتوازن فيه الأقواس `()` و`[]` و`{}` **بشكل صحيح**: `"{[()]}"` صحيح و`"([)]"` خاطئ.
+
+</div>
+
+<div slot="hint">
+
+أضف الأقواس الفاتحة إلى المكدّس؛ وعند قوس غالق يجب أن تكون القمّة هي ما يقابله.
+
+</div>
+
+<div slot="solution">
+
+```c
+int equilibre(const char *s) {
+    char st[100];
+    int top = -1;
+    for (int i = 0; s[i] != '\0'; i++) {
+        char c = s[i];
+        if (c == '(' || c == '[' || c == '{') {
+            st[++top] = c;
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (top < 0) return 0;               /* nothing to match */
+            char o = st[top--];
+            if ((c == ')' && o != '(') ||
+                (c == ']' && o != '[') ||
+                (c == '}' && o != '{')) return 0;
+        }
+    }
+    return top == -1;                            /* stack must be empty */
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+في النهاية يجب أن يكون المكدّس **فارغًا** (وإلا بقيت أقواس فاتحة دون إغلاق). نفترض أنّ طول التعبير أقلّ من 100 محرف.
+
+</div>
+
+</Exercise>

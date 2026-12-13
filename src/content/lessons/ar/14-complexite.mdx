@@ -1,0 +1,217 @@
+---
+slug: complexite
+order: 14
+year: 2
+semester: null
+title: "التعقيد وترميز Big O"
+description: "قياس كلفة خوارزمية: عدّ العمليات، التبسيط إلى Big O، التعقيد الزمني والفضائي."
+minutes: 35
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+**التعقيد** يقيس **كلفة** خوارزمية عندما يكبر حجم المعطيات `n`: من حيث **الزمن** (عدد العمليات) و**الفضاء** (الذاكرة). لا نقيس بالثواني (لأنها تتعلّق بالحاسوب) بل **نعدّ العمليات** بدلالة `n`. الترميز **O(...)** (Big O) يعطي **حدًّا أعلى** للسلوك عندما يكون `n` كبيرًا.
+
+## للتذكير
+
+- قواعد التبسيط: **نتجاهل الثوابت** (`3n` ← `n`) ونحتفظ بالحدّ **المهيمن** (`n² + 5n + 2` ← `n²`).
+- **التتابع**: **نجمع** (`O(n) + O(n²) = O(n²)`). **التداخل**: **نضرب** (حلقة `n` داخل حلقة `n` = `O(n²)`).
+- الحلقة التي **تضاعف/تقسم** المتغيّر في كل دورة (`i *= 2`، `n /= 2`) تكون **O(log n)**.
+- ثلاث حالات: **الأفضل** و**المتوسط** و**الأسوأ** (عادة نعطي **الأسوأ**).
+- من الأسرع إلى الأبطأ: `O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`.
+- **علاقات تراجعية** يجب معرفتها: `T(n) = T(n/2) + 1` ← **O(log n)** (البحث الثنائي)؛ `T(n) = 2T(n/2) + n` ← **O(n log n)** (فرز الدمج)؛ `T(n) = T(n-1) + 1` ← **O(n)**؛ `T(n) = 2T(n-1)` ← **O(2ⁿ)**.
+
+<div class="trace" dir="ltr">
+
+| n | log n | n log n | n² | 2ⁿ |
+|---|---|---|---|---|
+| 10 | 3 | 33 | 100 | 1 024 |
+| 1 000 | 10 | 10 000 | 1 000 000 | ≈ 10³⁰¹ |
+| 1 000 000 | 20 | 20 000 000 | 10¹² | impossible |
+
+</div>
+
+## مثال
+
+```c
+/* O(1): one operation, whatever n is */
+int premier(const int t[]) { return t[0]; }
+
+/* O(n): one loop */
+int somme(const int t[], int n) {
+    int s = 0;
+    for (int i = 0; i < n; i++) s += t[i];
+    return s;
+}
+
+/* O(n^2): two nested loops */
+int nb_paires_egales(const int t[], int n) {
+    int c = 0;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++)
+            if (t[i] == t[j]) c++;
+    return c;
+}
+
+/* O(log n): the variable is halved at each turn */
+int nb_bits(int n) {
+    int c = 0;
+    while (n > 0) { n /= 2; c++; }
+    return c;
+}
+
+/* O(n log n): a loop of n, each doing O(log n) work */
+void exemple(int n) {
+    for (int i = 0; i < n; i++)
+        for (int j = 1; j < n; j *= 2)
+            ;   /* O(1) body */
+}
+```
+
+## تتبّع التنفيذ
+
+عدّ عمليات `nb_paires_egales` من أجل n = 4:
+
+<div class="trace" dir="ltr">
+
+| i | j values | comparisons |
+|---|---|---|
+| 0 | 1, 2, 3 | 3 |
+| 1 | 2, 3 | 2 |
+| 2 | 3 | 1 |
+| 3 | – | 0 |
+
+</div>
+
+المجموع = 3 + 2 + 1 = 6 = n(n−1)/2 ← **O(n²)**.
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** **عدّ الحلقات المتداخلة**؛ كل مستوى يضرب في `n` (إذا كانت تمتدّ من 1 إلى `n`).
+- `i *= 2` أو `n /= 2` ← فكّر في **اللوغاريتم**.
+- البحث التسلسلي **O(n)** مقابل الثنائي **O(log n)**: لمليون عنصر، على الأكثر **مليون** مقارنة مقابل حوالي **20**. (البحث الثنائي يتطلّب مصفوفة **مرتّبة**.)
+- لا تنسَ **التعقيد الفضائي**: فرز الدمج يستعمل O(n) ذاكرة وفرز الإدراج O(1).
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** حلقتان **متتاليتان** = `O(n) + O(n)` = `O(n)` وليس `O(n²)`.
+- **فخّ:** `O(n²)` لا تعني «أبطأ بـ `n` مرّة» من `O(n)`: إنّه **سلوك عندما يكبر n** وليس توقيتًا بالمنبّه.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="predict">
+
+<div slot="statement">
+
+أعطِ تعقيد كل مقطع.
+
+```c
+/* A */ for (int i = 0; i < n; i++) printf("*");
+
+/* B */ for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++) printf("*");
+
+/* C */ for (int i = 1; i < n; i *= 2) printf("*");
+
+/* D */ for (int i = 0; i < n; i++) printf("*");
+        for (int j = 0; j < n; j++) printf("*");
+```
+
+</div>
+
+<div slot="hint">
+
+تداخل = ضرب؛ تتابع = جمع؛ مضاعفة = لوغاريتم.
+
+</div>
+
+<div slot="solution">
+
+**الحل:** A: `O(n)` · B: `O(n²)` · C: `O(log n)` · D: `O(n)`
+
+</div>
+
+<div slot="explanation">
+
+D تنجز `2n` عملية ونتجاهل الثابت 2.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+رتّب من الأسرع إلى الأبطأ: `O(n²)`، `O(log n)`، `O(2ⁿ)`، `O(n)`، `O(n log n)`، `O(1)`.
+
+</div>
+
+<div slot="hint">
+
+فكّر في `n = 1000`.
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`
+
+</div>
+
+<div slot="explanation">
+
+من أجل `n = 1000`: 1 ؛ 10 ؛ 1000 ؛ 10 000 ؛ 1 000 000 ؛ عدد فلكي.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+أعطِ تعقيد (أسوأ حالة) كل خوارزمية: (أ) البحث التسلسلي، (ب) البحث الثنائي، (ج) فرز الفقاعات، (د) فرز الدمج، (هـ) الوصول إلى `t[i]`، (و) الإدراج في AVL، (ز) `push` على مكدّس (مصفوفة).
+
+</div>
+
+<div slot="hint">
+
+راجع دروس *الفرز* و*المكدّسات والطوابير* و*أشجار AVL*.
+
+</div>
+
+<div slot="solution">
+
+<div class="trace" dir="ltr">
+
+| Algorithm | Worst case |
+|---|---|
+| (a) sequential search | O(n) |
+| (b) binary search | O(log n) |
+| (c) bubble sort | O(n²) |
+| (d) merge sort | O(n log n) |
+| (e) access `t[i]` | O(1) |
+| (f) AVL insertion | O(log n) |
+| (g) `push` on a stack | O(1) |
+
+</div>
+
+</div>
+
+<div slot="explanation">
+
+احفظ هذا الجدول: إنّه أساس معظم تمارين التعقيد.
+
+</div>
+
+</Exercise>

@@ -1,0 +1,218 @@
+---
+slug: structures
+order: 5
+year: 1
+semester: 1
+title: "البنيات (Structures)"
+description: "تجميع معطيات من أنواع مختلفة باستعمال struct و typedef، والوصول إلى الحقول."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+**البنية** تجمع عدّة معطيات من **أنواع مختلفة** تحت اسم واحد: مثلًا للطالب اسم وسنّ ومعدّل. نعرّف نوعًا جديدًا باستعمال `struct` (وغالبًا `typedef` لتجنّب كتابة `struct` في كل مرّة). نصل إلى **الحقول** بالنقطة `.`.
+
+## للتذكير
+
+- `typedef struct { char nom[30]; int age; float moy; } Etudiant;`
+- الوصول: `e.age = 20;` ؛ ولسلسلة نصية: `strcpy(e.nom, "Ali");`
+- مصفوفة بنيات: `Etudiant promo[30];` ثم `promo[i].moy`.
+- يمكن نسخ بنية بالعامل `=` لكن **لا يمكن** مقارنة بنيتين بـ `==`.
+- مع **مؤشّر** نحو بنية نستعمل `->`: `p->age`.
+
+## مثال
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    char  nom[30];
+    int   age;
+    float moy;
+} Etudiant;
+
+void afficher(Etudiant e) {
+    printf("%s (%d ans) : %.2f\n", e.nom, e.age, e.moy);
+}
+
+int main(void) {
+    Etudiant promo[3] = {
+        {"Ali",   19, 13.5f},
+        {"Sara",  20, 16.0f},
+        {"Yacine", 19, 11.0f}
+    };
+    int best = 0;
+    for (int i = 1; i < 3; i++)
+        if (promo[i].moy > promo[best].moy) best = i;
+    afficher(promo[best]);
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+Sara (20 ans) : 16.00
+```
+
+## تتبّع التنفيذ
+
+البحث عن أفضل طالب:
+
+<div class="trace" dir="ltr">
+
+| i | promo[i].moy | best (after) |
+|---|---|---|
+| (init) | – | 0 (13.5) |
+| 1 | 16.0 | 1 |
+| 2 | 11.0 | 1 |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** تمرير بنية إلى دالة يقوم بـ**نسخها**. لتعديلها مرّر عنوانها (`Etudiant *e`، انظر درس المؤشّرات).
+- للتذكير: المصفوفة = أنواع متماثلة؛ البنية = أنواع مختلفة.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** `e.nom = "Ali";` ممنوع. استعمل `strcpy(e.nom, "Ali");`.
+- **فخّ:** `if (e1 == e2)` لا يُترجم. قارن حقلًا حقلًا.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+عرّف بنية `Point` (الإحداثيتان x و y من نوع `double`) واكتب الكود الذي يحسب المسافة بين نقطتين.
+
+</div>
+
+<div slot="hint">
+
+الدالة `sqrt` في `<math.h>`. المسافة = √((x2−x1)² + (y2−y1)²).
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+#include <math.h>
+
+typedef struct { double x, y; } Point;
+
+double distance(Point a, Point b) {
+    double dx = b.x - a.x, dy = b.y - a.y;
+    return sqrt(dx * dx + dy * dy);
+}
+
+int main(void) {
+    Point p = {0, 0}, q = {3, 4};
+    printf("%.2f\n", distance(p, q));   /* 5.00 */
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+يمكن تمرير البنية وإرجاعها مثل أيّ نوع آخر. عند الترجمة: `gcc ... -lm`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+اقرأ `n` طالبًا (الاسم والمعدّل) ثم اعرض اسم صاحب أفضل معدّل.
+
+</div>
+
+<div slot="hint">
+
+احتفظ بـ**فهرس** الأفضل وليس فقط بمعدّله.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+
+typedef struct { char nom[30]; float moy; } Etudiant;
+
+int main(void) {
+    Etudiant t[50];
+    int n, best = 0;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++)
+        scanf("%29s %f", t[i].nom, &t[i].moy);
+    for (int i = 1; i < n; i++)
+        if (t[i].moy > t[best].moy) best = i;
+    printf("%s : %.2f\n", t[best].nom, t[best].moy);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+مع السلسلة لا نحتاج `&` في `scanf("%s", t[i].nom)` ، أمّا مع `float` فنحتاجه.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+هذا الكود لا يُترجم. لماذا؟ صحّحه.
+
+```c
+Etudiant e;
+e.nom = "Ali";
+e.age = 19;
+```
+
+</div>
+
+<div slot="hint">
+
+الاسم مصفوفة من `char`.
+
+</div>
+
+<div slot="solution">
+
+```c
+Etudiant e;
+strcpy(e.nom, "Ali");     /* #include <string.h> */
+e.age = 19;
+```
+
+</div>
+
+<div slot="explanation">
+
+لا يمكن إسناد مصفوفة بالعامل `=`؛ يجب نسخ حروفها بـ `strcpy`.
+
+</div>
+
+</Exercise>

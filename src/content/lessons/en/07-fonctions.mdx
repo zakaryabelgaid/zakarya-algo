@@ -1,0 +1,204 @@
+---
+slug: fonctions
+order: 7
+year: 1
+semester: 2
+title: "Functions"
+description: "Split a program into reusable functions: prototypes, parameters, return values, scope and pass-by-value."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explanation
+
+A **function** is a named, reusable block of code that receives **parameters** and can **return** a value. It splits a big problem into small pieces that are easy to test. In C, a function must be **declared (prototype)** before it is used, or defined before `main`.
+
+## Key points
+
+- Shape: `type name(type1 p1, type2 p2) { ... return value; }`
+- `void` = returns nothing.
+- **Pass by value**: the function works on a **copy** of its parameters.
+- To modify the original: pass a **pointer** (see the Pointers lesson).
+- An **array** passed to a function is passed by address: the function can modify it. You must also pass its **size**.
+- **Scope**: a local variable exists only inside its function.
+
+## Example
+
+```c
+#include <stdio.h>
+
+int max2(int a, int b);                 /* prototype */
+int somme_tab(const int t[], int n);
+void increment(int x);
+
+int main(void) {
+    int t[4] = {3, 9, 2, 7};
+    printf("max2 = %d\n", max2(4, 11));
+    printf("somme = %d\n", somme_tab(t, 4));
+
+    int a = 5;
+    increment(a);
+    printf("a = %d\n", a);
+    return 0;
+}
+
+int max2(int a, int b) { return (a > b) ? a : b; }
+
+int somme_tab(const int t[], int n) {
+    int s = 0;
+    for (int i = 0; i < n; i++) s += t[i];
+    return s;
+}
+
+void increment(int x) { x++; }
+```
+
+### Output
+
+```text
+max2 = 11
+somme = 21
+a = 5
+```
+
+## Execution trace
+
+Call stack of `max2(4, 11)`:
+
+<div class="trace" dir="ltr">
+
+| Step | Stack (top → bottom) |
+|---|---|
+| 1 | `main` |
+| 2 | `max2(a=4, b=11)` , `main` |
+| 3 | `max2` returns 11 → removed; `main` continues |
+
+</div>
+
+## Tips & tricks
+
+<Callout type="tip">
+
+- **Tip:** one function = one task. If you cannot describe it in one sentence, split it.
+- Name things clearly: `est_premier`, `somme_tab`, `afficher_tab`.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Trap:** `increment(a)` does not change `a` (pass by value).
+- **Trap:** `sizeof(t)` **inside** the function gives the size of a pointer, not the array. Pass `n`.
+
+</Callout>
+
+## Exercises
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Write `int puissance(int x, int n)` that computes `x^n` without `pow`.
+
+</div>
+
+<div slot="hint">
+
+Multiply `n` times, starting from 1.
+
+</div>
+
+<div slot="solution">
+
+```c
+int puissance(int x, int n) {
+    int r = 1;
+    for (int i = 0; i < n; i++) r *= x;
+    return r;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+For `n = 0` the loop does not run and we return 1 (`x^0 = 1`).
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+What does this program print?
+
+```c
+void f(int x) { x = x * 2; }
+int main(void) {
+    int a = 5;
+    f(a);
+    printf("%d", a);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+Pass by value or by address?
+
+</div>
+
+<div slot="solution">
+
+**Solution:** `5`
+
+</div>
+
+<div slot="explanation">
+
+`f` modifies its copy `x`, not `a`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+Write `void min_max(const int t[], int n, int *min, int *max)` that "returns" two values.
+
+</div>
+
+<div slot="hint">
+
+A function returns only one value; use pointers for the others.
+
+</div>
+
+<div slot="solution">
+
+```c
+void min_max(const int t[], int n, int *min, int *max) {
+    *min = *max = t[0];
+    for (int i = 1; i < n; i++) {
+        if (t[i] < *min) *min = t[i];
+        if (t[i] > *max) *max = t[i];
+    }
+}
+/* in main: int lo, hi; min_max(t, 4, &lo, &hi); */
+```
+
+</div>
+
+<div slot="explanation">
+
+The pointer parameters act as "outputs".
+
+</div>
+
+</Exercise>

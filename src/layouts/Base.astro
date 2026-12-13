@@ -1,0 +1,238 @@
+---
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/noto-sans-arabic/400.css";
+import "@fontsource/noto-sans-arabic/600.css";
+import "@fontsource/noto-sans-arabic/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/600.css";
+import "../styles/global.css";
+import { site } from "../config/site";
+import { getLangFromUrl, switchLangPath, useTranslations } from "../i18n/utils";
+import { languages, type Lang } from "../i18n/ui";
+import Navbar from "../components/Navbar.astro";
+import Footer from "../components/Footer.astro";
+import AskMe from "../components/AskMe.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  lessonTitle?: string;
+  lessonSlug?: string;
+  ogType?: "website" | "article";
+}
+
+const { title, description, lessonTitle, lessonSlug, ogType = "website" } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const dir = lang === "ar" ? "rtl" : "ltr";
+const pageTitle = title ? `${title} · ${site.name}` : site.name;
+const pageDescription =
+  description ?? (lang === "ar" ? site.taglineAr : lang === "en" ? site.taglineEn : site.tagline);
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const alternatePath = (code: Lang) => new URL(switchLangPath(Astro.url.pathname, code), site.url).href;
+const defaultAlternate = alternatePath("fr");
+const ogImage = new URL(site.ogImage, site.url).href;
+const ogLocale = lang === "ar" ? "ar_DZ" : lang === "en" ? "en_US" : "fr_FR";
+---
+
+<!doctype html>
+<html
+  lang={lang}
+  dir={dir}
+  data-copy-label={t("code.copy")}
+  data-copied-label={t("code.copied")}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonical} />
+    {(Object.keys(languages) as Lang[]).map((code) => (
+      <link rel="alternate" hreflang={code} href={alternatePath(code)} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={defaultAlternate} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={ogLocale} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("bs:theme");
+          const theme =
+            saved === "dark" || saved === "light"
+              ? saved
+              : window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          document.documentElement.dataset.theme = theme;
+        } catch {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+    <slot name="head" />
+  </head>
+  <body data-lesson-title={lessonTitle} data-lesson-slug={lessonSlug}>
+    <a class="skip-link" href="#main">{t("a11y.skip")}</a>
+    <Navbar />
+    <slot />
+    <Footer />
+    <AskMe variant="floating" />
+
+    <script>
+      /* ---------- progress ---------- */
+      const PROGRESS_KEY = "bs:progress:v1";
+
+      type Progress = Record<string, string[]>;
+
+      const readProgress = (): Progress => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "{}") as unknown;
+          return parsed && typeof parsed === "object" ? (parsed as Progress) : {};
+        } catch {
+          return {};
+        }
+      };
+
+      const saveProgress = (progress: Progress) => {
+        try {
+          localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+        } catch {
+          /* ignore storage errors */
+        }
+      };
+
+      const updateProgressBars = () => {
+        const progress = readProgress();
+        document.querySelectorAll<HTMLElement>("[data-progress-slug]").forEach((element) => {
+          const slug = element.dataset.progressSlug;
+          if (!slug) return;
+          const total = Number(element.dataset.progressTotal ?? 3);
+          const done = Math.min(new Set(progress[slug] ?? []).size, total);
+          const fill = element.querySelector<HTMLElement>("[data-progress-fill]");
+          const text = element.querySelector<HTMLElement>("[data-progress-text]");
+          const track = element.querySelector<HTMLElement>("[data-progress-track]");
+          const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+          if (fill) fill.style.width = `${percent}%`;
+          if (text) text.textContent = `${done}/${total}`;
+          if (track) {
+            track.setAttribute("aria-valuenow", String(done));
+            track.setAttribute("aria-valuetext", `${done}/${total}`);
+          }
+        });
+      };
+
+      document.querySelectorAll<HTMLElement>("[data-exercise]").forEach((exercise) => {
+        const lesson = exercise.closest<HTMLElement>("[data-lesson-slug]");
+        const slug = lesson?.dataset.lessonSlug;
+        const exId = exercise.dataset.ex;
+        const checkbox = exercise.querySelector<HTMLInputElement>("[data-done]");
+        if (!slug || !exId || !checkbox) return;
+
+        checkbox.checked = (readProgress()[slug] ?? []).includes(exId);
+        checkbox.addEventListener("change", () => {
+          const progress = readProgress();
+          const done = new Set(progress[slug] ?? []);
+          if (checkbox.checked) done.add(exId);
+          else done.delete(exId);
+          progress[slug] = [...done];
+          saveProgress(progress);
+          updateProgressBars();
+        });
+      });
+
+      document.querySelectorAll<HTMLElement>("[data-reset-progress]").forEach((button) => {
+        button.addEventListener("click", () => {
+          try {
+            localStorage.removeItem(PROGRESS_KEY);
+          } catch {
+            /* ignore */
+          }
+          document.querySelectorAll<HTMLInputElement>("[data-done]").forEach((checkbox) => {
+            checkbox.checked = false;
+          });
+          updateProgressBars();
+          button.focus();
+        });
+      });
+
+      updateProgressBars();
+
+      /* ---------- copy code ---------- */
+      const copyLabel = document.documentElement.dataset.copyLabel ?? "Copy";
+      const copiedLabel = document.documentElement.dataset.copiedLabel ?? "Copied!";
+
+      const copyText = async (text: string) => {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.append(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      };
+
+      document.querySelectorAll<HTMLElement>("pre.astro-code").forEach((pre) => {
+        if (pre.closest(".code-block")) return;
+        const wrapper = document.createElement("div");
+        wrapper.className = "code-block";
+        const head = document.createElement("div");
+        head.className = "code-head";
+        const badge = document.createElement("span");
+        badge.className = "code-lang";
+        const language = (pre.dataset.language ?? "c").toUpperCase();
+        badge.textContent = language === "TEXT" ? "OUTPUT" : language;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "code-copy";
+        button.textContent = copyLabel;
+        button.addEventListener("click", async () => {
+          try {
+            await copyText(pre.innerText);
+            button.textContent = copiedLabel;
+            window.setTimeout(() => {
+              button.textContent = copyLabel;
+            }, 1600);
+          } catch {
+            /* clipboard can be blocked */
+          }
+        });
+        head.append(badge, button);
+        pre.replaceWith(wrapper);
+        wrapper.append(head, pre);
+      });
+
+      /* ---------- language choice ---------- */
+      document.addEventListener("click", (event) => {
+        const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("[data-lang-switch]");
+        if (!link?.dataset.langSwitch) return;
+        try {
+          localStorage.setItem("bs:lang", link.dataset.langSwitch);
+        } catch {
+          /* ignore */
+        }
+      });
+    </script>
+  </body>
+</html>

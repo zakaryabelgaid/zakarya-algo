@@ -1,0 +1,101 @@
+---
+import { site } from "../config/site";
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+
+interface Props {
+  variant?: "nav" | "floating";
+}
+
+const { variant = "nav" } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const label = t("ask.label");
+const aria = t("nav.askme");
+const accessibleName = `${label} · ${aria}`;
+---
+
+{
+  variant === "nav" && (
+    <a
+      class="ask-btn btn btn-ghost"
+      href={`mailto:${site.email}`}
+      data-ask-me
+      data-email={site.email}
+      aria-label={accessibleName}
+    >
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M4 5h16v11H8l-4 4V5Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+        <path d="M8 9h8M8 12h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <span class="ask-text">{label}</span>
+    </a>
+  )
+}
+
+{
+  variant === "floating" && (
+    <a
+      class="ask-floating"
+      href={`mailto:${site.email}`}
+      data-ask-me
+      data-email={site.email}
+      aria-label={accessibleName}
+      title={aria}
+    >
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M4 5h16v11H8l-4 4V5Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+        <path d="M8 9h8M8 12h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <span>{label}</span>
+    </a>
+  )
+}
+
+<script>
+  if (!(window as Window & { __bsAskInit?: boolean }).__bsAskInit) {
+    (window as Window & { __bsAskInit?: boolean }).__bsAskInit = true;
+
+    const buildMailto = (email: string) => {
+      const htmlLang = document.documentElement.lang;
+      const lang = htmlLang === "ar" || htmlLang === "en" ? htmlLang : "fr";
+      const lesson = document.body.dataset.lessonTitle?.trim() ?? "";
+      const subject = lesson
+        ? lang === "ar"
+          ? `سؤال - ${lesson}`
+          : lang === "en"
+            ? `Question - ${lesson}`
+            : `Question - ${lesson}`
+        : lang === "ar"
+          ? "سؤال"
+          : "Question";
+      const body =
+        lang === "ar"
+          ? `السلام عليكم أستاذ،\n\nالدرس: ${lesson}\nالاسم والفوج: \nسؤالي: \n\nشكرا.`
+          : lang === "en"
+            ? `Hello Sir,\n\nLesson: ${lesson}\nMy name and group: \nMy question: \n\nThank you.`
+            : `Bonjour Monsieur,\n\nCours : ${lesson}\nMon nom et groupe : \nMa question : \n\nMerci.`;
+      return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    };
+
+    document.addEventListener("click", (event) => {
+      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("[data-ask-me]");
+      if (!link) return;
+      const email = link.dataset.email;
+      if (!email) return;
+      event.preventDefault();
+      window.location.href = buildMailto(email);
+    });
+  }
+</script>

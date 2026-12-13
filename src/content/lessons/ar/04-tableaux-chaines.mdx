@@ -1,0 +1,202 @@
+---
+slug: tableaux-chaines
+order: 4
+year: 1
+semester: 1
+title: "المصفوفات والسلاسل النصية"
+description: "التعامل مع المصفوفات والسلاسل في C: الفهارس، الحدود، strlen، strcmp، strcpy."
+minutes: 30
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+**المصفوفة** هي سلسلة من الخانات من **نفس النوع** متجاورة في الذاكرة، نصل إليها عبر **الفهرس** (من `0` إلى `n-1`). **السلسلة النصية** هي مصفوفة من `char` تنتهي بالمحرف الخاص `'\0'`. توفّر المكتبة `<string.h>` الدوال `strlen` و`strcpy` و`strcmp` و`strcat`.
+
+## للتذكير
+
+- التصريح: `int t[5];` أو مع قيم: `int t[5] = {4, 8, 15, 16, 23};`
+- لا يوجد تحقّق من الحدود: `t[10]` في مصفوفة من 5 خانات = سلوك غير محدّد.
+- مصفوفة ثنائية: `int m[3][4];` (3 أسطر، 4 أعمدة)، الوصول `m[i][j]`.
+- `char s[20] = "salut";` تستعمل 6 خانات (5 حروف + `'\0'`).
+- مقارنة السلاسل: `strcmp(a, b) == 0`. **وليس** `a == b`.
+- النسخ: `strcpy(dest, src)`. **وليس** `dest = src`.
+
+## مثال
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    int t[5] = {4, 8, 15, 16, 23};
+    int max = t[0];
+    for (int i = 1; i < 5; i++)
+        if (t[i] > max) max = t[i];
+    printf("max = %d\n", max);
+
+    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 3; j++) printf("%d ", m[i][j]);
+        printf("\n");
+    }
+
+    char s[20] = "salut";
+    printf("%s a %d lettres\n", s, (int)strlen(s));
+    strcat(s, "!");
+    printf("%s\n", s);
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+max = 23
+1 2 3 
+4 5 6 
+salut a 5 lettres
+salut!
+```
+
+## تتبّع التنفيذ
+
+الأكبر في `{4, 8, 15, 16, 23}` (الخطوات الأولى):
+
+<div class="trace" dir="ltr">
+
+| i | t[i] | max (after) |
+|---|---|---|
+| (init) | – | 4 |
+| 1 | 8 | 8 |
+| 2 | 15 | 15 |
+| 3 | 16 | 16 |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** لقراءة جملة فيها فراغات: `fgets(s, sizeof s, stdin);` (وليس `scanf("%s")` التي تتوقّف عند أوّل فراغ).
+- `sizeof(t) / sizeof(t[0])` تعطي عدد عناصر المصفوفة (داخل الدالة التي صُرّحت فيها).
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** `if (s1 == s2)` تقارن **العناوين** وليس المحتوى. استعمل `strcmp`.
+- **فخّ:** احجز `n + 1` خانة لسلسلة من `n` حرفًا (من أجل `'\0'`).
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+اعكس مصفوفة من `n` عددًا صحيحًا **في مكانها** (دون مصفوفة ثانية).
+
+</div>
+
+<div slot="hint">
+
+بدّل `t[i]` مع `t[n-1-i]` من أجل `i` من 0 إلى `n/2 - 1`.
+
+</div>
+
+<div slot="solution">
+
+```c
+for (int i = 0; i < n / 2; i++) {
+    int tmp = t[i];
+    t[i] = t[n - 1 - i];
+    t[n - 1 - i] = tmp;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+نتوقّف عند المنتصف وإلا عكسنا مرّة ثانية وعدنا إلى المصفوفة الأصلية.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+حدّد هل السلسلة **palindrome** (متناظرة) مثل `"radar"`.
+
+</div>
+
+<div slot="hint">
+
+قارن `s[i]` مع `s[len-1-i]`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+#include <string.h>
+int main(void) {
+    char s[100];
+    scanf("%99s", s);
+    int len = (int)strlen(s), ok = 1;
+    for (int i = 0; i < len / 2; i++)
+        if (s[i] != s[len - 1 - i]) { ok = 0; break; }
+    printf(ok ? "Palindrome\n" : "Non palindrome\n");
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+يكفي اختلاف واحد لنقول «لا»، ولهذا نستعمل `break`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="predict">
+
+<div slot="statement">
+
+ماذا يعرض هذا الكود؟
+
+```c
+char s[] = "abc";
+printf("%d %d", (int)strlen(s), (int)sizeof(s));
+```
+
+</div>
+
+<div slot="hint">
+
+لا تنسَ الرمز `'\0'`.
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `3 4`
+
+</div>
+
+<div slot="explanation">
+
+`strlen` لا تحسب `'\0'` (3 حروف) بينما `sizeof` تحسب كل الخانات (4).
+
+</div>
+
+</Exercise>

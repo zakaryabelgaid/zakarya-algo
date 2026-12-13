@@ -1,0 +1,269 @@
+---
+slug: arbres-avl
+order: 13
+year: 2
+semester: null
+title: "Arbres binaires et AVL"
+description: "Arbres binaires de recherche, parcours préfixe/infixe/postfixe, facteur d'équilibre, rotations et arbres AVL."
+minutes: 50
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Un **arbre binaire** est une structure hiérarchique où chaque **nœud** a au plus **deux fils** : gauche et droit. Un **arbre binaire de recherche (ABR / BST)** ajoute une règle : pour chaque nœud, toutes les clés du sous-arbre **gauche** sont **plus petites** et celles du sous-arbre **droit** sont **plus grandes**. Mais un ABR peut devenir déséquilibré (comme une liste) : la recherche coûte alors O(n). Un **arbre AVL** est un ABR qui **se rééquilibre automatiquement** par des **rotations**, ce qui garantit **O(log n)**.
+
+## À retenir
+
+- Vocabulaire : **racine**, **feuille** (nœud sans fils), **hauteur** (nombre de niveaux), **profondeur**, **sous-arbre**.
+- Parcours (récursifs) : **préfixe** (racine, gauche, droite), **infixe** (gauche, racine, droite), **postfixe** (gauche, droite, racine) et **par niveaux** (avec une file).
+- Le parcours **infixe** d'un ABR donne les clés **triées**.
+- Recherche / insertion dans un ABR : on compare et on descend à gauche ou à droite.
+- **AVL** : pour chaque nœud, **facteur d'équilibre = hauteur(gauche) − hauteur(droite)**, qui doit valoir `-1`, `0` ou `+1`.
+- Si le facteur devient **+2** ou **−2**, on fait une rotation :
+  - **LL** (déséquilibre à gauche du fils gauche) → rotation **droite** ;
+  - **RR** (à droite du fils droit) → rotation **gauche** ;
+  - **LR** → rotation **gauche** sur le fils gauche, puis rotation **droite** ;
+  - **RL** → rotation **droite** sur le fils droit, puis rotation **gauche**.
+- Complexité AVL : recherche, insertion, suppression en **O(log n)**.
+
+## Exemple
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int key;
+    struct Node *left, *right;
+    int height;
+} Node;
+
+int max(int a, int b)   { return a > b ? a : b; }
+int height(Node *n)     { return n ? n->height : 0; }
+int balance(Node *n)    { return n ? height(n->left) - height(n->right) : 0; }
+void update(Node *n)    { n->height = 1 + max(height(n->left), height(n->right)); }
+
+Node *new_node(int key) {
+    Node *n = malloc(sizeof(Node));
+    n->key = key; n->left = n->right = NULL; n->height = 1;
+    return n;
+}
+
+Node *rotate_right(Node *y) {
+    Node *x = y->left;
+    Node *t = x->right;
+    x->right = y;
+    y->left = t;
+    update(y); update(x);           /* y first: it is now below x */
+    return x;                       /* new root of this subtree */
+}
+
+Node *rotate_left(Node *x) {
+    Node *y = x->right;
+    Node *t = y->left;
+    y->left = x;
+    x->right = t;
+    update(x); update(y);
+    return y;
+}
+
+Node *insert(Node *n, int key) {
+    if (n == NULL) return new_node(key);
+    if (key < n->key)      n->left  = insert(n->left, key);
+    else if (key > n->key) n->right = insert(n->right, key);
+    else return n;                              /* no duplicates */
+
+    update(n);
+    int b = balance(n);
+
+    if (b > 1  && key < n->left->key)  return rotate_right(n);               /* LL */
+    if (b < -1 && key > n->right->key) return rotate_left(n);                /* RR */
+    if (b > 1  && key > n->left->key)  { n->left  = rotate_left(n->left);    /* LR */
+                                         return rotate_right(n); }
+    if (b < -1 && key < n->right->key) { n->right = rotate_right(n->right);  /* RL */
+                                         return rotate_left(n); }
+    return n;
+}
+
+void inorder(Node *n)   { if (n) { inorder(n->left);  printf("%d ", n->key); inorder(n->right); } }
+void preorder(Node *n)  { if (n) { printf("%d ", n->key); preorder(n->left); preorder(n->right); } }
+void postorder(Node *n) { if (n) { postorder(n->left); postorder(n->right); printf("%d ", n->key); } }
+
+void free_tree(Node *n) { if (n) { free_tree(n->left); free_tree(n->right); free(n); } }
+
+int main(void) {
+    Node *root = NULL;
+    int keys[] = {10, 20, 30, 40, 50, 25};
+    for (int i = 0; i < 6; i++) root = insert(root, keys[i]);
+
+    printf("preorder : "); preorder(root);  printf("\n");
+    printf("inorder  : "); inorder(root);   printf("\n");
+    printf("height   : %d\n", height(root));
+    free_tree(root);
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+preorder : 30 20 10 25 40 50 
+inorder  : 10 20 25 30 40 50 
+height   : 3
+```
+
+## Trace d'exécution
+
+Insertion AVL de 10, 20, 30 :
+
+<div class="trace" dir="ltr">
+
+| Step | Tree (root(left, right)) | Balance problem | Action |
+|---|---|---|---|
+| insert 10 | 10 | none | – |
+| insert 20 | 10(−, 20) | none (balance of 10 = −1) | – |
+| insert 30 | 10(−, 20(−, 30)) | balance of 10 = **−2** (case **RR**) | rotate **left** at 10 |
+| result | 20(10, 30) | balanced | root = 20 |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** pour identifier la rotation, regardez le **chemin du nœud déséquilibré vers l'insertion** : gauche-gauche, droite-droite, gauche-droite, droite-gauche.
+- Cas **simples** (LL, RR) = **une** rotation ; cas **doubles** (LR, RL) = **deux** rotations.
+- Le parcours **infixe** d'un ABR = clés triées. Très utile à l'examen pour vérifier.
+- Pensez à libérer l'arbre avec `free` (parcours **postfixe**).
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** après une rotation, **recalculez les hauteurs** (d'abord le nœud devenu enfant, puis la nouvelle racine).
+- **Piège :** ne confondez pas **hauteur** (nombre de niveaux) et **profondeur** (distance depuis la racine). Précisez la convention utilisée par votre enseignant.
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="predict">
+
+<div slot="statement">
+
+On insère dans un ABR (non équilibré), dans cet ordre : `50, 30, 70, 20, 40`. Donnez les parcours préfixe, infixe et postfixe.
+
+</div>
+
+<div slot="hint">
+
+50 est la racine ; 30 et 70 ses fils ; 20 et 40 sont les fils de 30.
+
+</div>
+
+<div slot="solution">
+
+```text
+Tree:        50
+            /  \
+          30    70
+         /  \
+       20    40
+
+preorder : 50 30 20 40 70
+inorder  : 20 30 40 50 70
+postorder: 20 40 30 70 50
+```
+
+</div>
+
+<div slot="explanation">
+
+L'infixe est trié, ce qui confirme que l'arbre est bien un ABR.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Écrire deux fonctions récursives : `hauteur(Node *n)` (hauteur de l'arbre) et `compter(Node *n)` (nombre de nœuds). Complexité ?
+
+</div>
+
+<div slot="hint">
+
+Cas de base : arbre vide.
+
+</div>
+
+<div slot="solution">
+
+```c
+int hauteur(Node *n) {
+    if (n == NULL) return 0;
+    int hg = hauteur(n->left), hd = hauteur(n->right);
+    return 1 + (hg > hd ? hg : hd);
+}
+
+int compter(Node *n) {
+    if (n == NULL) return 0;
+    return 1 + compter(n->left) + compter(n->right);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Chaque nœud est visité une fois : **O(n)**.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="hard" type="predict">
+
+<div slot="statement">
+
+On insère dans un **AVL** : `10, 20, 30, 40, 50, 25`. Quelles rotations a-t-on faites ? Donnez le parcours **préfixe** final.
+
+</div>
+
+<div slot="hint">
+
+Il y a deux rotations simples puis une rotation double.
+
+</div>
+
+<div slot="solution">
+
+**Solution :** `preorder: 30 20 10 25 40 50`
+
+```text
+insert 10, 20, 30  -> RR at 10 -> rotate left      : 20(10, 30)
+insert 40          -> 20(10, 30(-, 40))            (balanced)
+insert 50          -> RR at 30 -> rotate left      : 20(10, 40(30, 50))
+insert 25          -> goes under 30
+                      balance(20) = -2, case RL    -> rotate right at 40, then rotate left at 20
+Final:         30
+             /    \
+           20      40
+          /  \       \
+        10    25      50
+```
+
+</div>
+
+<div slot="explanation">
+
+Après l'insertion de 25, le déséquilibre est au nœud 20, dans son sous-arbre droit (40) puis à gauche (30) : cas **RL** = rotation droite puis gauche.
+
+</div>
+
+</Exercise>

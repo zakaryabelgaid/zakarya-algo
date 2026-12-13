@@ -1,0 +1,200 @@
+---
+slug: conditions
+order: 2
+year: 1
+semester: 1
+title: "الشروط"
+description: "if و else if و else و switch: اتخاذ القرارات في C وتجنّب الأخطاء الشائعة."
+minutes: 20
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+**الشرط** يسمح بتنفيذ مجموعة تعليمات فقط إذا كان التعبير **صحيحًا**. في لغة C القيمة `0` تعني خطأ وأيّ قيمة أخرى تعني صحيح. نستعمل `if` و`else if` و`else`، ونستعمل `switch` عند مقارنة متغيّر بعدّة قيم ثابتة.
+
+## للتذكير
+
+- المقارنة: `== != < > <= >=`. المنطق: `&&` (و)، `||` (أو)، `!` (النفي).
+- `=` هو **الإسناد** و`==` هو **اختبار المساواة**.
+- في `switch` ينتهي كل `case` بـ `break` وإلا **يستمرّ** التنفيذ إلى الـ `case` الموالي.
+- العامل الثلاثي: `max = (a > b) ? a : b;`
+
+## مثال
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    int note = 14;
+
+    if (note >= 16)      printf("Tres bien\n");
+    else if (note >= 14) printf("Bien\n");
+    else if (note >= 10) printf("Passable\n");
+    else                 printf("Ajourne\n");
+
+    int jour = 3;
+    switch (jour) {
+        case 1:  printf("Lundi\n");    break;
+        case 2:  printf("Mardi\n");    break;
+        case 3:  printf("Mercredi\n"); break;
+        default: printf("Autre\n");
+    }
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+Bien
+Mercredi
+```
+
+## تتبّع التنفيذ
+
+`note = 14`:
+
+<div class="trace" dir="ltr">
+
+| Test | Result | Action |
+|---|---|---|
+| `14 >= 16` | false | next |
+| `14 >= 14` | true | prints "Bien", skips the rest |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** لاختبار مجال لا يمكن كتابة `0 < x < 10`. اكتب `x > 0 && x < 10`.
+- رتّب `else if` من الأكثر تقييدًا إلى الأقلّ تقييدًا.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** `if (x = 0)` **تسند** القيمة 0 إلى `x` والشرط يكون دائمًا خاطئًا. اكتب `if (x == 0)`.
+- **فخّ:** نسيان `break` في `switch` يجعل الحالات الموالية تُنفَّذ أيضًا.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+اقرأ سنة وحدّد هل هي كبيسة (تقبل القسمة على 4 ولا تقبل القسمة على 100، أو تقبل القسمة على 400).
+
+</div>
+
+<div slot="hint">
+
+اجمع بين `&&` و`||` مع الأقواس.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    int y;
+    scanf("%d", &y);
+    if ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0)
+        printf("Bissextile\n");
+    else
+        printf("Non bissextile\n");
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+1900 ليست كبيسة (تقبل القسمة على 100) و2000 كبيسة (تقبل القسمة على 400).
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+ماذا يعرض هذا الكود؟
+
+```c
+int x = 5;
+if (x = 0)
+    printf("A");
+else
+    printf("B");
+```
+
+</div>
+
+<div slot="hint">
+
+ما هي قيمة التعبير `x = 0` ؟
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `B`
+
+</div>
+
+<div slot="explanation">
+
+`x = 0` تسند 0 وقيمتها 0 أي خطأ، فيُنفَّذ `else`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+نريد عرض اسم اليوم، لكن عندما `jour = 1` يعرض البرنامج «Lundi Mardi». صحّح الخطأ.
+
+```c
+switch (jour) {
+    case 1: printf("Lundi ");
+    case 2: printf("Mardi ");
+}
+```
+
+</div>
+
+<div slot="hint">
+
+ماذا تفعل التعليمة `break` ؟
+
+</div>
+
+<div slot="solution">
+
+```c
+switch (jour) {
+    case 1: printf("Lundi ");  break;
+    case 2: printf("Mardi ");  break;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+بدون `break` يواصل التنفيذ إلى الـ `case` الموالي (fall-through).
+
+</div>
+
+</Exercise>

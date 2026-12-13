@@ -1,0 +1,209 @@
+---
+slug: recursivite-avancee
+order: 10
+year: 2
+semester: null
+title: "Advanced recursion"
+description: "Call tree, multiple calls, memoization, Tower of Hanoi, recursive binary search and backtracking."
+minutes: 35
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explanation
+
+We go deeper into recursion: the **call tree**, **multiple** calls (like Fibonacci), **memoization** to avoid recomputing, recursion on **arrays**, and **backtracking** (try a choice, explore, then go back). A classic: the **Tower of Hanoi**.
+
+## Key points
+
+- Types: **direct** recursion (f calls f), **indirect** (f calls g which calls f), **tail** (the recursive call is the last action), **multiple** (several calls).
+- `fib(n) = fib(n-1) + fib(n-2)` without memoization: **O(2ⁿ)** because the same subproblems are recomputed.
+- With **memoization** (we store results): **O(n)**.
+- Hanoi: `T(n) = 2·T(n-1) + 1`, i.e. `2ⁿ - 1` moves.
+- Backtracking: choose → recurse → undo the choice.
+- Recursive or iterative? Recursive = more readable ; iterative = less memory.
+
+## Example
+
+```c
+#include <stdio.h>
+
+/* Tower of Hanoi */
+void hanoi(int n, char from, char to, char via) {
+    if (n == 0) return;
+    hanoi(n - 1, from, via, to);
+    printf("Disk %d: %c -> %c\n", n, from, to);
+    hanoi(n - 1, via, to, from);
+}
+
+/* Fibonacci with memoization */
+long long memo[91];
+long long fib(int n) {
+    if (n <= 1) return n;
+    if (memo[n] != 0) return memo[n];
+    return memo[n] = fib(n - 1) + fib(n - 2);
+}
+
+int main(void) {
+    hanoi(2, 'A', 'C', 'B');
+    printf("fib(50) = %lld\n", fib(50));
+    return 0;
+}
+```
+
+### Output
+
+```text
+Disk 1: A -> B
+Disk 2: A -> C
+Disk 1: B -> C
+fib(50) = 12586269025
+```
+
+## Execution trace
+
+Call tree of `fib(4)` without memoization:
+
+```text
+fib(4)
+├─ fib(3)
+│  ├─ fib(2)
+│  │  ├─ fib(1) = 1
+│  │  └─ fib(0) = 0
+│  └─ fib(1) = 1
+└─ fib(2)            <- computed again!
+   ├─ fib(1) = 1
+   └─ fib(0) = 0
+```
+
+`fib(2)` is computed twice: memoization removes this waste.
+
+## Tips & tricks
+
+<Callout type="tip">
+
+- **Tip:** draw the **call tree** to understand and to compute the complexity.
+- For Hanoi: 1) move `n-1` disks to the auxiliary, 2) move the big disk, 3) put `n-1` disks back on top.
+- Backtracking: don't forget to **undo** the choice before trying the next one.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Trap:** recursive Fibonacci without memoization becomes unusable from `n ≈ 45`.
+
+</Callout>
+
+## Exercises
+
+<Exercise n="1" level="medium" type="write">
+
+<div slot="statement">
+
+How many moves for `n` disks in Hanoi? Write a function that counts them.
+
+</div>
+
+<div slot="hint">
+
+`T(n) = 2·T(n-1) + 1`, `T(0) = 0`.
+
+</div>
+
+<div slot="solution">
+
+```c
+long long nb_moves(int n) {
+    if (n == 0) return 0;
+    return 2 * nb_moves(n - 1) + 1;     /* = 2^n - 1 */
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+3 disks → 7 moves ; 10 disks → 1023 ; 64 disks → more than 1.8×10¹⁹.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Write the **recursive binary search** in a sorted array.
+
+</div>
+
+<div slot="hint">
+
+Compare with the middle element, then search in the correct half.
+
+</div>
+
+<div slot="solution">
+
+```c
+int bs(const int t[], int lo, int hi, int x) {
+    if (lo > hi) return -1;                 /* not found */
+    int mid = lo + (hi - lo) / 2;
+    if (t[mid] == x) return mid;
+    if (x < t[mid]) return bs(t, lo, mid - 1, x);
+    return bs(t, mid + 1, hi, x);
+}
+/* call: bs(t, 0, n - 1, x) */
+```
+
+</div>
+
+<div slot="explanation">
+
+Each call halves the interval: complexity **O(log n)**.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="hard" type="write">
+
+<div slot="statement">
+
+Print **all** binary strings of length `n` (backtracking).
+
+</div>
+
+<div slot="hint">
+
+At each position, try `'0'` then `'1'`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+
+void gen(char s[], int pos, int n) {
+    if (pos == n) {
+        s[n] = '\0';
+        printf("%s\n", s);
+        return;
+    }
+    s[pos] = '0'; gen(s, pos + 1, n);
+    s[pos] = '1'; gen(s, pos + 1, n);
+}
+/* in main: char s[21]; gen(s, 0, 3); prints 000 001 010 ... 111 */
+```
+
+</div>
+
+<div slot="explanation">
+
+`2ⁿ` strings in total. The same array `s` is reused: we overwrite the previous choice, and that is the "going back".
+
+</div>
+
+</Exercise>

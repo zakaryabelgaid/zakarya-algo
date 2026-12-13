@@ -1,0 +1,200 @@
+---
+slug: fichiers
+order: 8
+year: 1
+semester: 2
+title: "الملفات"
+description: "قراءة وكتابة الملفات النصية والثنائية في C: fopen، fscanf، fgets، fwrite، fread و fclose."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+المتغيّرات تختفي عند نهاية البرنامج. **الملف** يسمح بـ**حفظ** المعطيات على القرص. في لغة C نستعمل مؤشّرًا من نوع `FILE *`: **نفتح** الملف (`fopen`) ثم **نقرأ/نكتب** ثم **نغلق** (`fclose`). الملف **النصّي** نقرؤه بـ `fscanf`/`fgets` والملف **الثنائي** بـ `fread`/`fwrite`.
+
+## للتذكير
+
+- الأوضاع: `"r"` قراءة، `"w"` كتابة (**تمسح** المحتوى)، `"a"` إضافة في النهاية. نضيف `b` للثنائي: `"rb"`، `"wb"`.
+- `fopen` تُرجع `NULL` عند الفشل: **اختبرها دائمًا**.
+- نصّي: `fprintf(f, ...)`، `fscanf(f, ...)`، `fgets(s, n, f)`، `fputs(s, f)`.
+- ثنائي: `fwrite(&x, sizeof x, 1, f)`، `fread(&x, sizeof x, 1, f)`.
+- `fscanf` تُرجع **عدد القيم المقروءة**: مفيد لاكتشاف نهاية الملف.
+- استعمل `fclose(f)` دائمًا.
+
+## مثال
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    FILE *f = fopen("nombres.txt", "w");
+    if (f == NULL) { printf("Erreur d'ouverture\n"); return 1; }
+    for (int i = 1; i <= 5; i++) fprintf(f, "%d\n", i * 10);
+    fclose(f);
+
+    f = fopen("nombres.txt", "r");
+    if (f == NULL) return 1;
+    int x, somme = 0;
+    while (fscanf(f, "%d", &x) == 1) {
+        somme += x;
+    }
+    fclose(f);
+    printf("Somme = %d\n", somme);
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+Somme = 150
+```
+
+## تتبّع التنفيذ
+
+قراءة `10 20 30` باستعمال `while (fscanf(...) == 1)`:
+
+<div class="trace" dir="ltr">
+
+| fscanf returns | x | somme | continue? |
+|---|---|---|---|
+| 1 | 10 | 10 | yes |
+| 1 | 20 | 30 | yes |
+| 1 | 30 | 60 | yes |
+| EOF (-1) | – | 60 | no → loop ends |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** إن نسيت `fclose` فقد **لا تُكتب** المعطيات على القرص أبدًا.
+- يُبحث عن الملف في المجلّد الذي يُنفَّذ منه البرنامج.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** `"w"` **تمسح** الملف الموجود. للحفاظ على المعطيات استعمل `"a"`.
+- **فخّ:** `while (!feof(f))` تقرأ غالبًا **مرّة زائدة**. فضّل `while (fscanf(...) == 1)` أو `while (fgets(...) != NULL)`.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+اكتب في الملف `carres.txt` مربّعات الأعداد من 1 إلى `n`، كل عدد في سطر.
+
+</div>
+
+<div slot="hint">
+
+الوضع `"w"` و`fprintf`.
+
+</div>
+
+<div slot="solution">
+
+```c
+FILE *f = fopen("carres.txt", "w");
+if (f == NULL) return 1;
+for (int i = 1; i <= n; i++)
+    fprintf(f, "%d\n", i * i);
+fclose(f);
+```
+
+</div>
+
+<div slot="explanation">
+
+كل `fprintf` تعمل مثل `printf` لكن نحو الملف.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+احسب عدد أسطر ملف نصّي.
+
+</div>
+
+<div slot="hint">
+
+`fgets` تقرأ سطرًا وتُرجع `NULL` عند النهاية.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    FILE *f = fopen("data.txt", "r");
+    if (f == NULL) return 1;
+    char ligne[256];
+    int nb = 0;
+    while (fgets(ligne, sizeof ligne, f) != NULL) nb++;
+    fclose(f);
+    printf("%d lignes\n", nb);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+كل نداء ناجح لـ `fgets` = سطر (وإن كان أطول من 255 حرفًا فيُقرأ على مرّتين).
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+هذا الكود يعرض القيمة الأخيرة **مرّتين**. لماذا؟ صحّح.
+
+```c
+while (!feof(f)) {
+    fscanf(f, "%d", &x);
+    printf("%d\n", x);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+`feof` تصبح صحيحة فقط **بعد** قراءة فاشلة.
+
+</div>
+
+<div slot="solution">
+
+```c
+while (fscanf(f, "%d", &x) == 1) {
+    printf("%d\n", x);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+بعد القيمة الأخيرة تبقى `feof` خاطئة: تدور الحلقة مرّة أخرى، تفشل `fscanf` ويحتفظ `x` بالقيمة القديمة.
+
+</div>
+
+</Exercise>

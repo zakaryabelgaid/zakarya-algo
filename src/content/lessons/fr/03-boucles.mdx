@@ -1,0 +1,206 @@
+---
+slug: boucles
+order: 3
+year: 1
+semester: 1
+title: "Les boucles"
+description: "for, while et do...while : répéter des instructions, cumuler, imbriquer et éviter les boucles infinies."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Une **boucle** répète des instructions. `for` est utilisée quand on connaît le nombre de répétitions, `while` quand on répète **tant qu'**une condition est vraie (peut ne jamais s'exécuter), et `do ... while` exécute le bloc **au moins une fois**.
+
+## À retenir
+
+- `for (init; condition; step) { ... }`
+- `break` quitte la boucle, `continue` passe à l'itération suivante.
+- Boucles imbriquées : la boucle interne s'exécute **entièrement** à chaque tour de la boucle externe.
+- Une boucle doit **se terminer** : la condition doit finir par devenir fausse.
+
+## Exemple
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    int n = 5, somme = 0;
+    for (int i = 1; i <= n; i++) {
+        somme += i;
+    }
+    printf("Somme = %d\n", somme);
+
+    int k = 1;
+    while (k <= 3) {
+        printf("%d ", k);
+        k++;
+    }
+    printf("\n");
+
+    for (int i = 1; i <= 3; i++) {          /* triangle */
+        for (int j = 1; j <= i; j++) printf("*");
+        printf("\n");
+    }
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+Somme = 15
+1 2 3 
+*
+**
+***
+```
+
+## Trace d'exécution
+
+Somme de 1 à 4 (`somme = 0`) :
+
+<div class="trace" dir="ltr">
+
+| i | somme (after) |
+|---|---|
+| 1 | 1 |
+| 2 | 3 |
+| 3 | 6 |
+| 4 | 10 |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** pour un cumul, initialisez **avant** la boucle (`somme = 0`, `produit = 1`).
+- `do ... while` est idéal pour **valider une saisie** (redemander tant que la valeur est invalide).
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** boucle infinie si on oublie `i++` dans un `while`.
+- **Piège :** `for (i = 0; i <= n; i++)` sur un tableau de taille `n` sort du tableau. Utilisez `i < n`.
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Calculer `n!` (factorielle) pour un entier `n` lu au clavier.
+
+</div>
+
+<div slot="hint">
+
+Le produit commence à 1, pas à 0.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    int n;
+    unsigned long long f = 1;
+    scanf("%d", &n);
+    for (int i = 2; i <= n; i++)
+        f *= i;
+    printf("%d! = %llu\n", n, f);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+`0! = 1`, et la boucle ne s'exécute pas pour `n` = 0 ou 1. `unsigned long long` pour de grands résultats (jusqu'à 20!).
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+Qu'affiche ce code ?
+
+```c
+for (int i = 0; i < 5; i++) {
+    if (i == 2) continue;
+    printf("%d ", i);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+`continue` saute le reste de **cette** itération.
+
+</div>
+
+<div slot="solution">
+
+**Solution :** `0 1 3 4`
+
+</div>
+
+<div slot="explanation">
+
+Pour `i = 2` on saute le `printf`, la boucle continue avec `i = 3`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+Écrire un programme qui dit si un entier `n ≥ 2` est premier.
+
+</div>
+
+<div slot="hint">
+
+Il suffit de tester les diviseurs `i` tels que `i * i <= n`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    int n, premier = 1;
+    scanf("%d", &n);
+    for (int i = 2; i * i <= n; i++) {
+        if (n % i == 0) { premier = 0; break; }
+    }
+    printf(premier ? "Premier\n" : "Non premier\n");
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Si `n` a un diviseur, il en a un `≤ √n`. Le `break` arrête dès qu'on en trouve un.
+
+</div>
+
+</Exercise>

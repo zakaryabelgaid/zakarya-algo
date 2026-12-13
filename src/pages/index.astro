@@ -1,0 +1,114 @@
+---
+import { site } from "../config/site";
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.name}</title>
+    <meta name="description" content={site.tagline} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 1.5rem;
+        background: #282a35;
+        color: #f5f6f8;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      main {
+        width: min(100%, 520px);
+        padding: 2rem;
+        border: 1px solid #3b3e4b;
+        border-radius: 12px;
+        background: #1f2129;
+        text-align: center;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+      }
+      .mark {
+        display: inline-grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        margin-block-end: 0.8rem;
+        border-radius: 12px;
+        background: #04aa6d;
+        color: #fff;
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 700;
+      }
+      h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.55rem;
+      }
+      p {
+        margin: 0 0 1.2rem;
+        color: #b9c0cc;
+        line-height: 1.6;
+      }
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+      }
+      a {
+        padding: 0.55rem 1rem;
+        border: 1px solid #4a4e5c;
+        border-radius: 8px;
+        color: #fff;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      a:first-child {
+        border-color: #04aa6d;
+        background: #04aa6d;
+      }
+      a:hover {
+        border-color: #04aa6d;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="mark" aria-hidden="true">{"{ }"}</span>
+      <h1>{site.name}</h1>
+      <p>{site.tagline}<br />{site.taglineEn}<br />تعلّم وراجع الخوارزميات بلغة C.</p>
+      <div class="links">
+        <a href="/fr/">Français</a>
+        <a href="/ar/" lang="ar" dir="rtl">العربية</a>
+        <a href="/en/" lang="en">English</a>
+      </div>
+    </main>
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("bs:lang");
+          const browser = (navigator.language || "").toLowerCase();
+          const lang =
+            saved === "ar" || saved === "fr" || saved === "en"
+              ? saved
+              : browser.startsWith("ar")
+                ? "ar"
+                : browser.startsWith("en")
+                  ? "en"
+                  : "fr";
+          window.location.replace(`/${lang}/`);
+        } catch {
+          /* the two links remain usable without JavaScript */
+        }
+      })();
+    </script>
+  </body>
+</html>

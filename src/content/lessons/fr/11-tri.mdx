@@ -1,0 +1,255 @@
+---
+slug: tri
+order: 11
+year: 2
+semester: null
+title: "Les algorithmes de tri"
+description: "Trier un tableau en C : tri à bulles, sélection, insertion, fusion et rapide, avec complexités et stabilité."
+minutes: 45
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+**Trier** un tableau, c'est le ranger dans l'ordre croissant (ou décroissant). Il existe des tris **simples** mais lents (**O(n²)**) : à bulles, par sélection, par insertion ; et des tris **rapides** (**O(n log n)**) : fusion et rapide (quick sort), basés sur « diviser pour régner ».
+
+## À retenir
+
+- **Bulles** : compare les voisins et échange s'ils sont mal rangés ; le plus grand « remonte » à la fin.
+- **Sélection** : cherche le minimum et le place en première position, puis recommence sur le reste.
+- **Insertion** : insère chaque élément à sa place dans la partie déjà triée (excellent sur tableau presque trié).
+- **Fusion** : coupe en deux, trie chaque moitié, **fusionne**. Toujours O(n log n), mais utilise un tableau auxiliaire.
+- **Rapide** : choisit un **pivot**, place les plus petits à gauche et les plus grands à droite, récursion. Moyenne O(n log n), pire cas O(n²).
+- Un tri est **stable** s'il garde l'ordre des éléments égaux (bulles, insertion, fusion : oui ; sélection, rapide : non).
+
+<div class="trace" dir="ltr">
+
+| Tri | Meilleur | Moyen | Pire | Mémoire | Stable |
+|---|---|---|---|---|---|
+| Bulles (avec drapeau) | O(n) | O(n²) | O(n²) | O(1) | oui |
+| Sélection | O(n²) | O(n²) | O(n²) | O(1) | non |
+| Insertion | O(n) | O(n²) | O(n²) | O(1) | oui |
+| Fusion | O(n log n) | O(n log n) | O(n log n) | O(n) | oui |
+| Rapide | O(n log n) | O(n log n) | O(n²) | O(log n) | non |
+
+</div>
+
+## Exemple
+
+```c
+#include <stdio.h>
+
+void swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }
+
+void bubble_sort(int t[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int swapped = 0;
+        for (int j = 0; j < n - 1 - i; j++)
+            if (t[j] > t[j + 1]) { swap(&t[j], &t[j + 1]); swapped = 1; }
+        if (!swapped) break;                       /* already sorted */
+    }
+}
+
+void selection_sort(int t[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int min = i;
+        for (int j = i + 1; j < n; j++)
+            if (t[j] < t[min]) min = j;
+        if (min != i) swap(&t[i], &t[min]);
+    }
+}
+
+void insertion_sort(int t[], int n) {
+    for (int i = 1; i < n; i++) {
+        int key = t[i], j = i - 1;
+        while (j >= 0 && t[j] > key) { t[j + 1] = t[j]; j--; }
+        t[j + 1] = key;
+    }
+}
+
+void merge(int t[], int tmp[], int lo, int mid, int hi) {
+    int i = lo, j = mid + 1, k = lo;
+    while (i <= mid && j <= hi)
+        tmp[k++] = (t[i] <= t[j]) ? t[i++] : t[j++];
+    while (i <= mid) tmp[k++] = t[i++];
+    while (j <= hi)  tmp[k++] = t[j++];
+    for (k = lo; k <= hi; k++) t[k] = tmp[k];
+}
+
+void merge_sort(int t[], int tmp[], int lo, int hi) {
+    if (lo >= hi) return;
+    int mid = lo + (hi - lo) / 2;
+    merge_sort(t, tmp, lo, mid);
+    merge_sort(t, tmp, mid + 1, hi);
+    merge(t, tmp, lo, mid, hi);
+}
+
+int partition(int t[], int lo, int hi) {
+    int pivot = t[hi], i = lo - 1;
+    for (int j = lo; j < hi; j++)
+        if (t[j] <= pivot) { i++; swap(&t[i], &t[j]); }
+    swap(&t[i + 1], &t[hi]);
+    return i + 1;
+}
+
+void quick_sort(int t[], int lo, int hi) {
+    if (lo < hi) {
+        int p = partition(t, lo, hi);
+        quick_sort(t, lo, p - 1);
+        quick_sort(t, p + 1, hi);
+    }
+}
+
+int main(void) {
+    int t[6] = {5, 1, 4, 2, 8, 3};
+    bubble_sort(t, 6);
+    for (int i = 0; i < 6; i++) printf("%d ", t[i]);
+    printf("\n");
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+1 2 3 4 5 8 
+```
+
+## Trace d'exécution
+
+Tri à bulles sur `[5, 1, 4, 2]` :
+
+<div class="trace" dir="ltr">
+
+| Pass | Array after the pass | Comment |
+|---|---|---|
+| start | 5 1 4 2 | |
+| 1 | 1 4 2 5 | 5 "bubbles" to the end |
+| 2 | 1 2 4 5 | 4 is in place |
+| 3 | 1 2 4 5 | no swap → stop (flag) |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce mnémotechnique :** *Bulles* = voisins ; *Sélection* = minimum ; *Insertion* = comme trier des cartes dans la main.
+- À l'examen, sachez dérouler **chaque passage** sur un petit tableau.
+- Quick sort : le choix du pivot compte. Sur un tableau déjà trié avec pivot = dernier élément, c'est le **pire cas** O(n²).
+- En pratique, la fonction `qsort` de `<stdlib.h>` existe déjà.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** dans le tri à bulles, la boucle interne va jusqu'à `n-1-i` (les derniers éléments sont déjà placés).
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="predict">
+
+<div slot="statement">
+
+Quel est le tableau `[4, 3, 2, 1]` après **un seul passage** du tri à bulles ?
+
+</div>
+
+<div slot="hint">
+
+Le plus grand va tout à droite.
+
+</div>
+
+<div slot="solution">
+
+**Solution :** `[3, 2, 1, 4]`
+
+</div>
+
+<div slot="explanation">
+
+4>3 échange → 3 4 2 1 ; 4>2 → 3 2 4 1 ; 4>1 → 3 2 1 4.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Modifier le tri par insertion pour trier en ordre **décroissant**.
+
+</div>
+
+<div slot="hint">
+
+Changez un seul opérateur de comparaison.
+
+</div>
+
+<div slot="solution">
+
+```c
+void insertion_sort_desc(int t[], int n) {
+    for (int i = 1; i < n; i++) {
+        int key = t[i], j = i - 1;
+        while (j >= 0 && t[j] < key) {      /* < instead of > */
+            t[j + 1] = t[j];
+            j--;
+        }
+        t[j + 1] = key;
+    }
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+On décale les éléments **plus petits** que `key` vers la droite.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+Fusionner deux tableaux **déjà triés** `a` (taille `na`) et `b` (taille `nb`) dans un tableau `c`.
+
+</div>
+
+<div slot="hint">
+
+Trois indices `i`, `j`, `k`, puis recopiez le reste.
+
+</div>
+
+<div slot="solution">
+
+```c
+void fusion(const int a[], int na, const int b[], int nb, int c[]) {
+    int i = 0, j = 0, k = 0;
+    while (i < na && j < nb)
+        c[k++] = (a[i] <= b[j]) ? a[i++] : b[j++];
+    while (i < na) c[k++] = a[i++];
+    while (j < nb) c[k++] = b[j++];
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Complexité **O(na + nb)** : chaque élément est copié une seule fois. C'est l'étape clé du tri fusion.
+
+</div>
+
+</Exercise>

@@ -1,0 +1,190 @@
+---
+slug: recursivite
+order: 9
+year: 1
+semester: 2
+title: "Recursion (introduction)"
+description: "Understand a function that calls itself: base case, recursive case, call stack and first examples."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explanation
+
+A function is **recursive** when it **calls itself**. It always has two parts: a **base case** (which stops the calls) and a **recursive case** (which calls the function again on a **smaller** problem). Each call is pushed onto the **call stack** and popped on return.
+
+## Key points
+
+- Pattern: `if (base case) return ... ; else return f(smaller)`.
+- Example: `n! = n × (n-1)!` with `0! = 1`.
+- Without a base case (or if you never get closer to it): **stack overflow**.
+- Any recursion can be written with a loop, but recursion is often **clearer**.
+
+## Example
+
+```c
+#include <stdio.h>
+
+long long fact(int n) {
+    if (n <= 1) return 1;            /* base case */
+    return n * fact(n - 1);          /* recursive case */
+}
+
+int somme_chiffres(int n) {
+    if (n == 0) return 0;
+    return n % 10 + somme_chiffres(n / 10);
+}
+
+int main(void) {
+    printf("%lld\n", fact(5));
+    printf("%d\n", somme_chiffres(1234));
+    return 0;
+}
+```
+
+### Output
+
+```text
+120
+10
+```
+
+## Execution trace
+
+`fact(4)`:
+
+<div class="trace" dir="ltr">
+
+| Call | Waits for | Returns |
+|---|---|---|
+| fact(4) | 4 × fact(3) | 24 |
+| fact(3) | 3 × fact(2) | 6 |
+| fact(2) | 2 × fact(1) | 2 |
+| fact(1) | – (base case) | 1 |
+
+</div>
+
+Going back up: `1 → 2×1=2 → 3×2=6 → 4×6=24`.
+
+## Tips & tricks
+
+<Callout type="tip">
+
+- **Tip:** write the **base case** first, then the recursive case.
+- Trust the function: assume `fact(n-1)` works, and use it for `fact(n)`.
+- Recursion uses **memory** (one stack slot per call).
+
+</Callout>
+
+<Callout type="trap">
+
+- **Trap:** the argument must **get closer** to the base case (`n-1`, `n/2`...).
+
+</Callout>
+
+## Exercises
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Write a recursive function `somme(n)` that returns `1 + 2 + ... + n`.
+
+</div>
+
+<div slot="hint">
+
+`somme(n) = n + somme(n-1)`, and `somme(0) = 0`.
+
+</div>
+
+<div slot="solution">
+
+```c
+int somme(int n) {
+    if (n == 0) return 0;
+    return n + somme(n - 1);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+`somme(3) = 3 + 2 + 1 + 0 = 6`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+What does `f(3)` print?
+
+```c
+void f(int n) {
+    if (n == 0) return;
+    printf("%d ", n);
+    f(n - 1);
+    printf("%d ", n);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+There is a print **before** and a print **after** the recursive call.
+
+</div>
+
+<div slot="solution">
+
+**Solution:** `3 2 1 1 2 3`
+
+</div>
+
+<div slot="explanation">
+
+We print while going down (3 2 1), then while coming back up (1 2 3).
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+Write a recursive `pgcd(a, b)` (Euclid's algorithm).
+
+</div>
+
+<div slot="hint">
+
+`pgcd(a, b) = pgcd(b, a % b)` and `pgcd(a, 0) = a`.
+
+</div>
+
+<div slot="solution">
+
+```c
+int pgcd(int a, int b) {
+    if (b == 0) return a;
+    return pgcd(b, a % b);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+`pgcd(48, 18) → pgcd(18, 12) → pgcd(12, 6) → pgcd(6, 0) = 6`.
+
+</div>
+
+</Exercise>

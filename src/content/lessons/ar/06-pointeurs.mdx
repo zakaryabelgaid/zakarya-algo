@@ -1,0 +1,213 @@
+---
+slug: pointeurs
+order: 6
+year: 1
+semester: 2
+title: "المؤشّرات"
+description: "فهم العناوين وفكّ الإشارة والمؤشّرات والتخصيص الديناميكي بـ malloc و free."
+minutes: 35
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+كل متغيّر يُخزَّن في **عنوان** داخل الذاكرة. **المؤشّر** هو متغيّر يحتوي على عنوان. `&x` تعطي عنوان `x` و`*p` تعطي القيمة **التي يشير إليها** `p`. تسمح المؤشّرات بتعديل متغيّر من داخل دالة وبتسيير الذاكرة **الديناميكية** (`malloc` / `free`).
+
+## للتذكير
+
+- التصريح: `int *p;` ؛ الإسناد: `p = &x;` ؛ القراءة/الكتابة: `*p`.
+- `NULL` = مؤشّر لا يشير إلى شيء. **لا تستعمل أبدًا** `*` على `NULL`.
+- المصفوفة `t` هي (تقريبًا) عنوان `t[0]`: `t[i]` تساوي `*(t + i)`.
+- الحساب على المؤشّرات: `p + 1` يتقدّم بـ**عنصر** واحد (وليس بايت واحد).
+- التخصيص الديناميكي: `int *t = malloc(n * sizeof(int));` ثم `free(t);`.
+- مؤشّر نحو بنية: `p->champ` تساوي `(*p).champ`.
+
+## مثال
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+void echanger(int *a, int *b) {
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+int main(void) {
+    int x = 5, y = 9;
+    int *p = &x;
+    *p = *p + 2;                     /* x becomes 7 */
+    printf("x=%d\n", x);
+
+    echanger(&x, &y);
+    printf("x=%d y=%d\n", x, y);
+
+    int n = 4;
+    int *t = malloc(n * sizeof(int));
+    if (t == NULL) return 1;
+    for (int i = 0; i < n; i++) t[i] = i * i;
+    for (int i = 0; i < n; i++) printf("%d ", t[i]);
+    printf("\n");
+    free(t);
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+x=7
+x=9 y=7
+0 1 4 9 
+```
+
+## تتبّع التنفيذ
+
+`echanger(&x, &y)` مع x = 7 و y = 9 (العناوين توضيحية):
+
+<div class="trace" dir="ltr">
+
+| Variable | Address | Before | After |
+|---|---|---|---|
+| `x` | 1000 | 7 | 9 |
+| `y` | 1004 | 9 | 7 |
+| `a` (= &x) | 2000 | 1000 | 1000 |
+| `b` (= &y) | 2008 | 1004 | 1004 |
+| `tmp` | 2016 | – | 7 |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** اقرأ `int *p` على أنّها «`*p` من نوع `int`».
+- لتعديل متغيّر داخل دالة: مرّر **عنوانه**.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** لا تُرجِع أبدًا عنوان **متغيّر محلّي**: يختفي عند نهاية الدالة.
+- **فخّ:** لكل `malloc` استدعاء `free` (وإلا حدث **تسرّب في الذاكرة**)، ولا تستعمل `free` مرّتين.
+- **فخّ:** المؤشّر غير المهيّأ يشير إلى أيّ مكان. هيّئه بـ `NULL`.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+اكتب الدالة `echanger(int *a, int *b)` واستعملها في `main`.
+
+</div>
+
+<div slot="hint">
+
+داخل الدالة استعمل `*a` و`*b`. وفي `main` استدعِ بـ `&x, &y`.
+
+</div>
+
+<div slot="solution">
+
+```c
+void echanger(int *a, int *b) {
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+/* in main: echanger(&x, &y); */
+```
+
+</div>
+
+<div slot="explanation">
+
+تستقبل الدالة **نسخًا من العناوين** لكنها تكتب في المتغيّرات **الأصلية**.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+ماذا يعرض هذا الكود؟
+
+```c
+int a = 5, *p = &a;
+*p = *p + 2;
+printf("%d", a);
+```
+
+</div>
+
+<div slot="hint">
+
+`p` يشير إلى `a`.
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `7`
+
+</div>
+
+<div slot="explanation">
+
+تعديل `*p` يعدّل `a`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+اقرأ `n`، خصّص ديناميكيًا مصفوفة من `n` عددًا صحيحًا، املأها، اعرض المجموع ثم حرّر الذاكرة.
+
+</div>
+
+<div slot="hint">
+
+اختبر هل `malloc` أرجعت `NULL`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+int main(void) {
+    int n, somme = 0;
+    scanf("%d", &n);
+    int *t = malloc(n * sizeof(int));
+    if (t == NULL) { printf("Memoire insuffisante\n"); return 1; }
+    for (int i = 0; i < n; i++) {
+        scanf("%d", &t[i]);
+        somme += t[i];
+    }
+    printf("Somme = %d\n", somme);
+    free(t);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+نستعمل `t[i]` مثل مصفوفة عادية، و`free(t)` تعيد الذاكرة إلى النظام.
+
+</div>
+
+</Exercise>

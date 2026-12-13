@@ -1,0 +1,56 @@
+---
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+
+interface Props {
+  n: number | string;
+  level: "easy" | "medium" | "hard";
+  type: "write" | "predict" | "bug";
+}
+
+const { n, level, type } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const exId = `e${n}`;
+---
+
+<section class="exercise" data-exercise data-ex={exId} data-level={level} data-type={type}>
+  <header class="exercise-head">
+    <span class="exercise-label">{t("ex.label")} {n}</span>
+    <span class="exercise-badges">
+      <span class:list={["badge", `badge-${level}`]}>{t(`ex.${level}`)}</span>
+      <span class="badge badge-type">{t(`ex.${type}`)}</span>
+    </span>
+  </header>
+
+  <div class="exercise-statement">
+    <slot name="statement" />
+  </div>
+
+  <details class="exercise-details">
+    <summary>
+      <span class="summary-icon" aria-hidden="true">?</span>
+      {t("ex.hint")}
+    </summary>
+    <div class="exercise-detail-body">
+      <slot name="hint" />
+    </div>
+  </details>
+
+  <details class="exercise-details exercise-solution">
+    <summary>
+      <span class="summary-icon" aria-hidden="true">✓</span>
+      {t("ex.solution")}
+    </summary>
+    <div class="exercise-detail-body">
+      <slot name="solution" />
+      <div class="exercise-explanation">
+        <slot name="explanation" />
+      </div>
+    </div>
+  </details>
+
+  <label class="exercise-done">
+    <input type="checkbox" data-done />
+    <span>{t("ex.done")}</span>
+  </label>
+</section>

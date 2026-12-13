@@ -1,0 +1,48 @@
+---
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+
+interface Props {
+  slug: string;
+  total?: number;
+  compact?: boolean;
+  label?: string;
+}
+
+const { slug, total = 3, compact = false, label } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<div
+  class:list={["progress-wrap", { "progress-compact": compact }]}
+  data-progress-slug={slug}
+  data-progress-total={total}
+>
+  {
+    !compact && (
+      <div class="progress-label">
+        <span>{label ?? t("lesson.progress")}</span>
+        <span data-progress-text>0/{total}</span>
+      </div>
+    )
+  }
+  {
+    compact && (
+      <div class="progress-label progress-label-compact">
+        <span class="sr-only">{t("lesson.progress")}</span>
+        <span data-progress-text>0/{total}</span>
+      </div>
+    )
+  }
+  <div
+    class="progress-track"
+    role="progressbar"
+    aria-label={label ?? t("lesson.progress")}
+    aria-valuemin="0"
+    aria-valuemax={total}
+    aria-valuenow="0"
+    data-progress-track
+  >
+    <span class="progress-fill" data-progress-fill></span>
+  </div>
+</div>

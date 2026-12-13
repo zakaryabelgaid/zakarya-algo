@@ -1,0 +1,218 @@
+---
+slug: structures
+order: 5
+year: 1
+semester: 1
+title: "Structures"
+description: "Group data of different types with struct and typedef, access fields and use arrays of structures."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explanation
+
+A **structure** groups several pieces of data of **different types** under one name: for example, a student has a name, an age and an average. We define a new type with `struct` (and often `typedef` to avoid writing `struct` every time). We access **fields** with the dot `.`.
+
+## Key points
+
+- `typedef struct { char nom[30]; int age; float moy; } Etudiant;`
+- Access: `e.age = 20;` ; for a string: `strcpy(e.nom, "Ali");`
+- Array of structures: `Etudiant promo[30];` then `promo[i].moy`.
+- You can copy a structure with `=`, but you **cannot** compare them with `==`.
+- With a **pointer** to a structure, use `->`: `p->age`.
+
+## Example
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    char  nom[30];
+    int   age;
+    float moy;
+} Etudiant;
+
+void afficher(Etudiant e) {
+    printf("%s (%d ans) : %.2f\n", e.nom, e.age, e.moy);
+}
+
+int main(void) {
+    Etudiant promo[3] = {
+        {"Ali",   19, 13.5f},
+        {"Sara",  20, 16.0f},
+        {"Yacine", 19, 11.0f}
+    };
+    int best = 0;
+    for (int i = 1; i < 3; i++)
+        if (promo[i].moy > promo[best].moy) best = i;
+    afficher(promo[best]);
+    return 0;
+}
+```
+
+### Output
+
+```text
+Sara (20 ans) : 16.00
+```
+
+## Execution trace
+
+Finding the best student:
+
+<div class="trace" dir="ltr">
+
+| i | promo[i].moy | best (after) |
+|---|---|---|
+| (init) | – | 0 (13.5) |
+| 1 | 16.0 | 1 |
+| 2 | 11.0 | 1 |
+
+</div>
+
+## Tips & tricks
+
+<Callout type="tip">
+
+- **Tip:** passing a structure to a function **copies** it. To modify it, pass its address (`Etudiant *e`, see the pointers lesson).
+- Remember: array = same types ; structure = different types.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Trap:** `e.nom = "Ali";` is forbidden. Use `strcpy(e.nom, "Ali");`.
+- **Trap:** `if (e1 == e2)` does not compile. Compare field by field.
+
+</Callout>
+
+## Exercises
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Define a `Point` structure (x, y as `double`) and write the code that computes the distance between two points.
+
+</div>
+
+<div slot="hint">
+
+`sqrt` is in `<math.h>`. Distance = √((x2−x1)² + (y2−y1)²).
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+#include <math.h>
+
+typedef struct { double x, y; } Point;
+
+double distance(Point a, Point b) {
+    double dx = b.x - a.x, dy = b.y - a.y;
+    return sqrt(dx * dx + dy * dy);
+}
+
+int main(void) {
+    Point p = {0, 0}, q = {3, 4};
+    printf("%.2f\n", distance(p, q));   /* 5.00 */
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+A structure can be passed and returned like any other type. When compiling: `gcc ... -lm`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Read `n` students (name, average) then print the name of the one with the best average.
+
+</div>
+
+<div slot="hint">
+
+Keep the **index** of the best one, not only its average.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+
+typedef struct { char nom[30]; float moy; } Etudiant;
+
+int main(void) {
+    Etudiant t[50];
+    int n, best = 0;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++)
+        scanf("%29s %f", t[i].nom, &t[i].moy);
+    for (int i = 1; i < n; i++)
+        if (t[i].moy > t[best].moy) best = i;
+    printf("%s : %.2f\n", t[best].nom, t[best].moy);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+For a string, `scanf("%s", t[i].nom)` does not need `&` ; for a `float`, it does.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+This code does not compile. Why? Fix it.
+
+```c
+Etudiant e;
+e.nom = "Ali";
+e.age = 19;
+```
+
+</div>
+
+<div slot="hint">
+
+A name is an array of `char`.
+
+</div>
+
+<div slot="solution">
+
+```c
+Etudiant e;
+strcpy(e.nom, "Ali");     /* #include <string.h> */
+e.age = 19;
+```
+
+</div>
+
+<div slot="explanation">
+
+You cannot assign an array with `=` ; you must copy its characters with `strcpy`.
+
+</div>
+
+</Exercise>

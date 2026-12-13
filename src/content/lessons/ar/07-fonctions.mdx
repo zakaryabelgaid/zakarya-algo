@@ -1,0 +1,204 @@
+---
+slug: fonctions
+order: 7
+year: 1
+semester: 2
+title: "الدوال"
+description: "تقسيم البرنامج إلى دوال قابلة لإعادة الاستعمال: prototypes، الوسائط، الإرجاع، المجال والتمرير بالقيمة."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+**الدالة** هي كتلة كود لها اسم، يمكن إعادة استعمالها، تستقبل **وسائط** ويمكنها **إرجاع** قيمة. تقسّم المسألة الكبيرة إلى أجزاء صغيرة سهلة الاختبار. في لغة C يجب **التصريح بالدالة (prototype)** قبل استعمالها أو تعريفها قبل `main`.
+
+## للتذكير
+
+- الشكل: `type nom(type1 p1, type2 p2) { ... return valeur; }`
+- `void` = لا تُرجِع شيئًا.
+- **التمرير بالقيمة**: تعمل الدالة على **نسخة** من الوسائط.
+- لتعديل الأصل: مرّر **مؤشّرًا** (انظر درس المؤشّرات).
+- **المصفوفة** تُمرَّر بالعنوان: يمكن للدالة تعديلها. ويجب تمرير **حجمها** أيضًا.
+- **المجال (Portée)**: المتغيّر المحلّي لا يوجد إلا داخل دالته.
+
+## مثال
+
+```c
+#include <stdio.h>
+
+int max2(int a, int b);                 /* prototype */
+int somme_tab(const int t[], int n);
+void increment(int x);
+
+int main(void) {
+    int t[4] = {3, 9, 2, 7};
+    printf("max2 = %d\n", max2(4, 11));
+    printf("somme = %d\n", somme_tab(t, 4));
+
+    int a = 5;
+    increment(a);
+    printf("a = %d\n", a);
+    return 0;
+}
+
+int max2(int a, int b) { return (a > b) ? a : b; }
+
+int somme_tab(const int t[], int n) {
+    int s = 0;
+    for (int i = 0; i < n; i++) s += t[i];
+    return s;
+}
+
+void increment(int x) { x++; }
+```
+
+### النتيجة
+
+```text
+max2 = 11
+somme = 21
+a = 5
+```
+
+## تتبّع التنفيذ
+
+مكدّس استدعاءات `max2(4, 11)`:
+
+<div class="trace" dir="ltr">
+
+| Step | Stack (top → bottom) |
+|---|---|
+| 1 | `main` |
+| 2 | `max2(a=4, b=11)` , `main` |
+| 3 | `max2` returns 11 → removed; `main` continues |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** دالة واحدة = مهمّة واحدة. إن لم تستطع وصفها في جملة واحدة فقسّمها.
+- اختر أسماء واضحة: `est_premier`، `somme_tab`، `afficher_tab`.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** `increment(a)` لا تغيّر `a` (تمرير بالقيمة).
+- **فخّ:** `sizeof(t)` **داخل** الدالة تعطي حجم مؤشّر وليس حجم المصفوفة. مرّر `n`.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+اكتب `int puissance(int x, int n)` التي تحسب `x^n` دون استعمال `pow`.
+
+</div>
+
+<div slot="hint">
+
+اضرب `n` مرّة بدءًا من 1.
+
+</div>
+
+<div slot="solution">
+
+```c
+int puissance(int x, int n) {
+    int r = 1;
+    for (int i = 0; i < n; i++) r *= x;
+    return r;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+عندما `n = 0` لا تُنفَّذ الحلقة ونُرجع 1 (`x^0 = 1`).
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+ماذا يعرض هذا البرنامج؟
+
+```c
+void f(int x) { x = x * 2; }
+int main(void) {
+    int a = 5;
+    f(a);
+    printf("%d", a);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+تمرير بالقيمة أم بالعنوان؟
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `5`
+
+</div>
+
+<div slot="explanation">
+
+`f` تعدّل نسختها `x` وليس `a`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+اكتب `void min_max(const int t[], int n, int *min, int *max)` التي «تُرجع» قيمتين.
+
+</div>
+
+<div slot="hint">
+
+الدالة تُرجع قيمة واحدة؛ استعمل المؤشّرات لبقيّة النتائج.
+
+</div>
+
+<div slot="solution">
+
+```c
+void min_max(const int t[], int n, int *min, int *max) {
+    *min = *max = t[0];
+    for (int i = 1; i < n; i++) {
+        if (t[i] < *min) *min = t[i];
+        if (t[i] > *max) *max = t[i];
+    }
+}
+/* in main: int lo, hi; min_max(t, 4, &lo, &hi); */
+```
+
+</div>
+
+<div slot="explanation">
+
+الوسائط-المؤشّرات تُستعمل كـ«مخرجات».
+
+</div>
+
+</Exercise>

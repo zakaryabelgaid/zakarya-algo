@@ -1,0 +1,40 @@
+---
+import { site } from "../config/site";
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+import ThemeToggle from "./ThemeToggle.astro";
+import LangSwitcher from "./LangSwitcher.astro";
+import Search from "./Search.astro";
+import AskMe from "./AskMe.astro";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const path = Astro.url.pathname;
+const home = `/${lang}/`;
+const isHome = path === home;
+const isTips = path.includes("/tips/");
+const isCheatsheet = path.includes("/cheatsheet/");
+const isLesson = path.includes("/lessons/");
+---
+
+<header class="navbar" data-pagefind-ignore>
+  <div class="navbar-inner">
+    <a class="brand" href={home} aria-label={`${site.name} — ${t("nav.home")}`}>
+      <span class="brand-mark" aria-hidden="true">{"{ }"}</span>
+      <span class="brand-text">{site.name}</span>
+    </a>
+
+    <nav class="nav-links" aria-label={t("nav.lessons")}>
+      <a href={home} class:list={{ active: isHome }}>{t("nav.home")}</a>
+      <a href={`${home}#cours`} class:list={{ active: isLesson }}>{t("nav.lessons")}</a>
+      <a href={`/${lang}/tips/`} class:list={{ active: isTips }}>{t("nav.tips")}</a>
+      <a href={`/${lang}/cheatsheet/`} class:list={{ active: isCheatsheet }}>{t("nav.cheatsheet")}</a>
+    </nav>
+
+    <div class="nav-actions">
+      <Search />
+      <LangSwitcher lang={lang} label={t("nav.language")} />
+      <ThemeToggle />
+      <AskMe variant="nav" />
+    </div>
+  </div>
+</header>

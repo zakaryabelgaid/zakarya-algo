@@ -1,0 +1,209 @@
+---
+slug: recursivite-avancee
+order: 10
+year: 2
+semester: null
+title: "العودية المتقدّمة"
+description: "شجرة الاستدعاءات، الاستدعاءات المتعددة، التذكّر، أبراج هانوي، البحث الثنائي العودي والتراجع."
+minutes: 35
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+نتعمّق في العودية: **شجرة الاستدعاءات**، الاستدعاءات **المتعدّدة** (مثل فيبوناتشي)، **التذكّر (Memoization)** لتفادي إعادة الحساب، العودية على **المصفوفات**، و**التراجع (Backtracking)** أي تجربة خيار ثم الاستكشاف ثم الرجوع إلى الوراء. ومثال كلاسيكي: **أبراج هانوي**.
+
+## للتذكير
+
+- الأنواع: عودية **مباشرة** (f تستدعي f)، **غير مباشرة** (f تستدعي g التي تستدعي f)، **نهائية** (الاستدعاء العودي هو آخر عملية)، **متعدّدة** (عدّة استدعاءات).
+- `fib(n) = fib(n-1) + fib(n-2)` بدون تذكّر: **O(2ⁿ)** لأنّ المسائل الجزئية نفسها تُحسب مرارًا.
+- مع **التذكّر** (نخزّن النتائج): **O(n)**.
+- هانوي: `T(n) = 2·T(n-1) + 1` أي `2ⁿ - 1` نقلة.
+- التراجع: اختر ← استدعِ عوديًا ← ألغِ الاختيار.
+- عودي أم تكراري؟ العودي أوضح؛ التكراري يستهلك ذاكرة أقلّ.
+
+## مثال
+
+```c
+#include <stdio.h>
+
+/* Tower of Hanoi */
+void hanoi(int n, char from, char to, char via) {
+    if (n == 0) return;
+    hanoi(n - 1, from, via, to);
+    printf("Disk %d: %c -> %c\n", n, from, to);
+    hanoi(n - 1, via, to, from);
+}
+
+/* Fibonacci with memoization */
+long long memo[91];
+long long fib(int n) {
+    if (n <= 1) return n;
+    if (memo[n] != 0) return memo[n];
+    return memo[n] = fib(n - 1) + fib(n - 2);
+}
+
+int main(void) {
+    hanoi(2, 'A', 'C', 'B');
+    printf("fib(50) = %lld\n", fib(50));
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+Disk 1: A -> B
+Disk 2: A -> C
+Disk 1: B -> C
+fib(50) = 12586269025
+```
+
+## تتبّع التنفيذ
+
+شجرة استدعاءات `fib(4)` بدون تذكّر:
+
+```text
+fib(4)
+├─ fib(3)
+│  ├─ fib(2)
+│  │  ├─ fib(1) = 1
+│  │  └─ fib(0) = 0
+│  └─ fib(1) = 1
+└─ fib(2)            <- computed again!
+   ├─ fib(1) = 1
+   └─ fib(0) = 0
+```
+
+يُحسب `fib(2)` مرّتين: التذكّر يحذف هذا الهدر.
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** ارسم **شجرة الاستدعاءات** لتفهم وتحسب التعقيد.
+- لهانوي: 1) انقل `n-1` قرصًا إلى العمود الوسيط، 2) انقل القرص الكبير، 3) أعد `n-1` قرصًا فوقه.
+- في التراجع: لا تنسَ **إلغاء** الاختيار قبل تجربة الاختيار الموالي.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** فيبوناتشي العودية بدون تذكّر تصبح غير قابلة للاستعمال من `n ≈ 45`.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="medium" type="write">
+
+<div slot="statement">
+
+كم نقلة لازمة لـ `n` قرصًا في هانوي؟ اكتب دالة تحسبها.
+
+</div>
+
+<div slot="hint">
+
+`T(n) = 2·T(n-1) + 1` و`T(0) = 0`.
+
+</div>
+
+<div slot="solution">
+
+```c
+long long nb_moves(int n) {
+    if (n == 0) return 0;
+    return 2 * nb_moves(n - 1) + 1;     /* = 2^n - 1 */
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+3 أقراص ← 7 نقلات؛ 10 أقراص ← 1023؛ 64 قرصًا ← أكثر من 1,8×10¹⁹.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+اكتب **البحث الثنائي العودي** في مصفوفة مرتّبة.
+
+</div>
+
+<div slot="hint">
+
+قارن مع العنصر الأوسط ثم ابحث في النصف المناسب.
+
+</div>
+
+<div slot="solution">
+
+```c
+int bs(const int t[], int lo, int hi, int x) {
+    if (lo > hi) return -1;                 /* not found */
+    int mid = lo + (hi - lo) / 2;
+    if (t[mid] == x) return mid;
+    if (x < t[mid]) return bs(t, lo, mid - 1, x);
+    return bs(t, mid + 1, hi, x);
+}
+/* call: bs(t, 0, n - 1, x) */
+```
+
+</div>
+
+<div slot="explanation">
+
+كل استدعاء يقسم المجال على 2: التعقيد **O(log n)**.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="hard" type="write">
+
+<div slot="statement">
+
+اعرض **كل** السلاسل الثنائية ذات الطول `n` (تراجع).
+
+</div>
+
+<div slot="hint">
+
+في كل موضع جرّب `'0'` ثم `'1'`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+
+void gen(char s[], int pos, int n) {
+    if (pos == n) {
+        s[n] = '\0';
+        printf("%s\n", s);
+        return;
+    }
+    s[pos] = '0'; gen(s, pos + 1, n);
+    s[pos] = '1'; gen(s, pos + 1, n);
+}
+/* in main: char s[21]; gen(s, 0, 3); prints 000 001 010 ... 111 */
+```
+
+</div>
+
+<div slot="explanation">
+
+المجموع `2ⁿ` سلسلة. نعيد استعمال المصفوفة `s` نفسها: نكتب فوق الاختيار السابق، وهذا هو «الرجوع إلى الوراء».
+
+</div>
+
+</Exercise>

@@ -1,0 +1,18 @@
+---
+import { Code } from "astro:components";
+
+interface Props {
+  code: string;
+  lang?: string;
+  title?: string;
+}
+
+const { code, lang = "c", title } = Astro.props;
+---
+
+<div class="code-block code-block-static">
+  <div class="code-head">
+    <span class="code-lang">{title ?? lang.toUpperCase()}</span>
+  </div>
+  <Code code={code.trim()} lang={lang as never} theme="github-dark" />
+</div>

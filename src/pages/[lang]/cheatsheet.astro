@@ -1,0 +1,187 @@
+---
+import Base from "../../layouts/Base.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
+import { languages, type Lang } from "../../i18n/ui";
+import { getLangFromUrl, useTranslations } from "../../i18n/utils";
+
+export function getStaticPaths() {
+  return Object.keys(languages).map((lang) => ({ params: { lang } }));
+}
+
+const lang = getLangFromUrl(Astro.url) as Lang;
+const t = useTranslations(lang);
+
+const cSyntax = String.raw`#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* Types and variables */
+int n = 42;              double x = 3.14;       char c = 'A';
+const double PI = 3.14159;
+
+/* Conditions */
+if (n > 0 && n % 2 == 0) { /* ... */ }
+else if (n < 0)          { /* ... */ }
+else                    { /* ... */ }
+int max = (a > b) ? a : b;
+
+/* Loops */
+for (int i = 0; i < n; i++) { /* ... */ }
+while (n > 0)              { n--; }
+do { /* ... */ } while (n > 0);
+
+/* Arrays and strings */
+int t[10] = {0};
+char s[50] = "hello";
+int len = (int)strlen(s);
+
+/* Structures */
+typedef struct { int x, y; } Point;
+Point p = {3, 4};
+p.x = 5;
+
+/* Pointers and dynamic memory */
+int *ptr = &n;
+int *tab = malloc(10 * sizeof(int));
+if (tab != NULL) { free(tab); }
+
+/* Functions */
+int somme(int a, int b) { return a + b; }
+
+/* Files */
+FILE *f = fopen("data.txt", "r");
+if (f != NULL) { fclose(f); }`;
+
+const formatRows = [
+  ["`int`", "`%d`", "`scanf(\"%d\", &n);`"],
+  ["`unsigned int`", "`%u`", "—"],
+  ["`long long`", "`%lld`", "—"],
+  ["`float`", "`%f` / `%.2f`", "`scanf(\"%f\", &x);`"],
+  ["`double`", "`%lf` (scanf), `%f` (printf)", "`scanf(\"%lf\", &x);`"],
+  ["`char`", "`%c`", "`scanf(\" %c\", &c);` (space before `%c`)"],
+  ["string", "`%s`", "`scanf(\"%s\", s);` (no `&`)"],
+  ["pointer", "`%p`", "`printf(\"%p\", (void*)p);`"],
+];
+
+const bigORows = [
+  ["`O(1)`", "constant", "access `t[i]`, push on a stack"],
+  ["`O(log n)`", "logarithmic", "binary search, AVL search/insert"],
+  ["`O(n)`", "linear", "linear search, one loop"],
+  ["`O(n log n)`", "linearithmic", "merge sort, quick sort (average)"],
+  ["`O(n²)`", "quadratic", "bubble / selection / insertion sort, two nested loops"],
+  ["`O(2ⁿ)`", "exponential", "naive recursive Fibonacci, all subsets"],
+];
+
+const escapeHtml = (value: string) =>
+  value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+const inline = (value: string) =>
+  escapeHtml(value).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+const copy = {
+  fr: {
+    intro: "Une page à garder sous la main (et à imprimer) : syntaxe C, formats printf/scanf et complexités.",
+    syntax: "Résumé de la syntaxe C",
+    syntaxText: "Les briques de base du langage, avec les bibliothèques les plus utilisées.",
+    formats: "Spécificateurs de format",
+    formatsText: "À utiliser dans printf et scanf. Une erreur de format donne un affichage faux.",
+    bigO: "Tableau Big-O",
+    bigOText: "Du plus rapide au plus lent quand n grandit.",
+    print: "Astuce : utilise Ctrl+P (ou Cmd+P) pour imprimer cette page.",
+  },
+  ar: {
+    intro: "صفحة تبقى في متناول يدك (وقابلة للطباعة): صيغة C، محددات printf/scanf والتعقيدات.",
+    syntax: "ملخّص صيغة C",
+    syntaxText: "اللبنات الأساسية للغة مع المكتبات الأكثر استعمالًا.",
+    formats: "محدّدات الصيغة (format)",
+    formatsText: "تُستعمل في printf و scanf. خطأ في الصيغة يعطي عرضًا خاطئًا.",
+    bigO: "جدول Big-O",
+    bigOText: "من الأسرع إلى الأبطأ عندما يكبر n.",
+    print: "نصيحة: استعمل Ctrl+P (أو Cmd+P) لطباعة هذه الصفحة.",
+  },
+  en: {
+    intro: "A page to keep handy (and to print): C syntax, printf/scanf formats and complexities.",
+    syntax: "C syntax summary",
+    syntaxText: "The basic building blocks of the language, with the most used libraries.",
+    formats: "Format specifiers",
+    formatsText: "Use them in printf and scanf. A wrong format gives wrong output.",
+    bigO: "Big-O table",
+    bigOText: "From fastest to slowest as n grows.",
+    print: "Tip: use Ctrl+P (or Cmd+P) to print this page.",
+  },
+}[lang];
+---
+
+<Base title={t("nav.cheatsheet")} description={copy.intro}>
+  <main id="main" class="page" data-pagefind-body>
+    <header class="page-header">
+      <p class="lesson-kicker">{t("nav.cheatsheet")}</p>
+      <h1>{t("nav.cheatsheet")}</h1>
+      <p>{copy.intro}</p>
+    </header>
+
+    <p class="print-hint" aria-hidden="true">🖨 {copy.print}</p>
+
+    <div class="page-content">
+      <section class="cheat-section">
+        <h2>{copy.syntax}</h2>
+        <p>{copy.syntaxText}</p>
+        <CodeBlock code={cSyntax} lang="c" title="C" />
+      </section>
+
+      <section class="cheat-section">
+        <h2>{copy.formats}</h2>
+        <p>{copy.formatsText}</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>printf / scanf</th>
+              <th>Example</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              formatRows.map((row) => (
+                <tr>
+                  {row.map((cell) => (
+                    <td>
+                      <Fragment set:html={inline(cell)} />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="cheat-section">
+        <h2>{copy.bigO}</h2>
+        <p>{copy.bigOText}</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Complexity</th>
+              <th>Name</th>
+              <th>Example</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              bigORows.map((row) => (
+                <tr>
+                  {row.map((cell) => (
+                    <td>
+                      <Fragment set:html={inline(cell)} />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</Base>

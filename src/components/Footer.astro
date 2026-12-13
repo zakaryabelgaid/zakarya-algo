@@ -1,0 +1,73 @@
+---
+import { site } from "../config/site";
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-main">
+      <p class="footer-brand">{site.name}</p>
+      <p class="footer-credits">{t("footer.credits")}</p>
+    </div>
+
+    <div class="footer-actions">
+      <div class="footer-contact">
+        <span>{t("footer.contact")} :</span>
+        <a href={`mailto:${site.email}`}>{site.email}</a>
+        <button
+          class="btn btn-small btn-ghost"
+          type="button"
+          data-copy-email
+          data-email={site.email}
+          data-copied={t("footer.copied")}
+        >
+          {t("footer.copyemail")}
+        </button>
+      </div>
+      <button class="btn btn-small btn-ghost" type="button" data-reset-progress>
+        {t("footer.reset")}
+      </button>
+    </div>
+  </div>
+</footer>
+
+<script>
+  if (!(window as Window & { __bsFooterInit?: boolean }).__bsFooterInit) {
+    (window as Window & { __bsFooterInit?: boolean }).__bsFooterInit = true;
+
+    const copyText = async (text: string) => {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.append(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    };
+
+    document.addEventListener("click", async (event) => {
+      const button = (event.target as Element | null)?.closest<HTMLButtonElement>("[data-copy-email]");
+      if (!button) return;
+      const email = button.dataset.email;
+      if (!email) return;
+      const original = button.textContent ?? "";
+      try {
+        await copyText(email);
+        button.textContent = button.dataset.copied ?? original;
+        window.setTimeout(() => {
+          button.textContent = original;
+        }, 1800);
+      } catch {
+        window.location.href = `mailto:${email}`;
+      }
+    });
+  }
+</script>

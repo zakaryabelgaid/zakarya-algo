@@ -1,0 +1,202 @@
+---
+slug: tableaux-chaines
+order: 4
+year: 1
+semester: 1
+title: "Tableaux et chaînes de caractères"
+description: "Manipuler les tableaux, les matrices et les chaînes en C : indices, limites, strlen, strcmp, strcpy."
+minutes: 30
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Un **tableau** est une suite de cases du **même type**, rangées côte à côte en mémoire, accessibles par leur **indice** (de `0` à `n-1`). Une **chaîne de caractères** est un tableau de `char` qui se termine par le caractère spécial `'\0'`. La bibliothèque `<string.h>` fournit `strlen`, `strcpy`, `strcmp`, `strcat`.
+
+## À retenir
+
+- Déclaration : `int t[5];` ou avec valeurs : `int t[5] = {4, 8, 15, 16, 23};`
+- Pas de vérification des limites : `t[10]` sur un tableau de 5 cases = comportement indéfini.
+- Tableau 2D : `int m[3][4];` (3 lignes, 4 colonnes), accès `m[i][j]`.
+- `char s[20] = "salut";` occupe 6 cases utiles (5 lettres + `'\0'`).
+- Comparer des chaînes : `strcmp(a, b) == 0`. **Jamais** `a == b`.
+- Copier : `strcpy(dest, src)`. **Jamais** `dest = src`.
+
+## Exemple
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    int t[5] = {4, 8, 15, 16, 23};
+    int max = t[0];
+    for (int i = 1; i < 5; i++)
+        if (t[i] > max) max = t[i];
+    printf("max = %d\n", max);
+
+    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 3; j++) printf("%d ", m[i][j]);
+        printf("\n");
+    }
+
+    char s[20] = "salut";
+    printf("%s a %d lettres\n", s, (int)strlen(s));
+    strcat(s, "!");
+    printf("%s\n", s);
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+max = 23
+1 2 3 
+4 5 6 
+salut a 5 lettres
+salut!
+```
+
+## Trace d'exécution
+
+Maximum de `{4, 8, 15, 16, 23}` (premières étapes) :
+
+<div class="trace" dir="ltr">
+
+| i | t[i] | max (after) |
+|---|---|---|
+| (init) | – | 4 |
+| 1 | 8 | 8 |
+| 2 | 15 | 15 |
+| 3 | 16 | 16 |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** pour lire une phrase avec espaces : `fgets(s, sizeof s, stdin);` (et non `scanf("%s")` qui s'arrête au premier espace).
+- `sizeof(t) / sizeof(t[0])` donne le nombre d'éléments d'un tableau (dans la fonction où il est déclaré).
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** `if (s1 == s2)` compare des **adresses**, pas le contenu. Utilisez `strcmp`.
+- **Piège :** réservez `n + 1` cases pour une chaîne de `n` lettres (le `'\0'`).
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Inverser un tableau de `n` entiers **sur place** (sans second tableau).
+
+</div>
+
+<div slot="hint">
+
+Échangez `t[i]` et `t[n-1-i]` pour `i` de 0 à `n/2 - 1`.
+
+</div>
+
+<div slot="solution">
+
+```c
+for (int i = 0; i < n / 2; i++) {
+    int tmp = t[i];
+    t[i] = t[n - 1 - i];
+    t[n - 1 - i] = tmp;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+On s'arrête au milieu, sinon on re-inverserait et on retrouverait le tableau de départ.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Dire si une chaîne est un **palindrome** (ex. `"radar"`).
+
+</div>
+
+<div slot="hint">
+
+Comparez `s[i]` et `s[len-1-i]`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+#include <string.h>
+int main(void) {
+    char s[100];
+    scanf("%99s", s);
+    int len = (int)strlen(s), ok = 1;
+    for (int i = 0; i < len / 2; i++)
+        if (s[i] != s[len - 1 - i]) { ok = 0; break; }
+    printf(ok ? "Palindrome\n" : "Non palindrome\n");
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Une seule différence suffit pour répondre non, d'où le `break`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="predict">
+
+<div slot="statement">
+
+Qu'affiche ce code ?
+
+```c
+char s[] = "abc";
+printf("%d %d", (int)strlen(s), (int)sizeof(s));
+```
+
+</div>
+
+<div slot="hint">
+
+N'oubliez pas le `'\0'`.
+
+</div>
+
+<div slot="solution">
+
+**Solution :** `3 4`
+
+</div>
+
+<div slot="explanation">
+
+`strlen` ne compte pas le `'\0'` (3 lettres) mais `sizeof` compte toutes les cases (4).
+
+</div>
+
+</Exercise>

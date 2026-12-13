@@ -1,0 +1,190 @@
+---
+slug: recursivite
+order: 9
+year: 1
+semester: 2
+title: "La récursivité (introduction)"
+description: "Comprendre une fonction qui s'appelle elle-même : cas de base, cas récursif, pile d'appels et premiers exemples."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Une fonction est **récursive** quand elle **s'appelle elle-même**. Elle a toujours deux parties : un **cas de base** (qui arrête les appels) et un **cas récursif** (qui rappelle la fonction avec un problème plus **petit**). Chaque appel est empilé dans la **pile d'appels** puis dépilé au retour.
+
+## À retenir
+
+- Modèle : `si (cas de base) retourner ... ; sinon retourner f(plus petit)`.
+- Exemple : `n! = n × (n-1)!` avec `0! = 1`.
+- Sans cas de base (ou si on ne s'en approche pas) : **débordement de pile** (stack overflow).
+- Toute récursivité peut s'écrire avec une boucle, mais la récursivité est souvent **plus claire**.
+
+## Exemple
+
+```c
+#include <stdio.h>
+
+long long fact(int n) {
+    if (n <= 1) return 1;            /* base case */
+    return n * fact(n - 1);          /* recursive case */
+}
+
+int somme_chiffres(int n) {
+    if (n == 0) return 0;
+    return n % 10 + somme_chiffres(n / 10);
+}
+
+int main(void) {
+    printf("%lld\n", fact(5));
+    printf("%d\n", somme_chiffres(1234));
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+120
+10
+```
+
+## Trace d'exécution
+
+`fact(4)` :
+
+<div class="trace" dir="ltr">
+
+| Call | Waits for | Returns |
+|---|---|---|
+| fact(4) | 4 × fact(3) | 24 |
+| fact(3) | 3 × fact(2) | 6 |
+| fact(2) | 2 × fact(1) | 2 |
+| fact(1) | – (base case) | 1 |
+
+</div>
+
+En remontant : `1 → 2×1=2 → 3×2=6 → 4×6=24`.
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** écrivez d'abord le **cas de base**, puis le cas récursif.
+- Faites confiance à la fonction : supposez que `fact(n-1)` marche, et utilisez-la pour `fact(n)`.
+- La récursivité utilise de la **mémoire** (une case de pile par appel).
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** l'argument doit **se rapprocher** du cas de base (`n-1`, `n/2`...).
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Écrire une fonction récursive `somme(n)` qui retourne `1 + 2 + ... + n`.
+
+</div>
+
+<div slot="hint">
+
+`somme(n) = n + somme(n-1)`, et `somme(0) = 0`.
+
+</div>
+
+<div slot="solution">
+
+```c
+int somme(int n) {
+    if (n == 0) return 0;
+    return n + somme(n - 1);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+`somme(3) = 3 + 2 + 1 + 0 = 6`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+Qu'affiche `f(3)` ?
+
+```c
+void f(int n) {
+    if (n == 0) return;
+    printf("%d ", n);
+    f(n - 1);
+    printf("%d ", n);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+Il y a un affichage **avant** et un **après** l'appel récursif.
+
+</div>
+
+<div slot="solution">
+
+**Solution :** `3 2 1 1 2 3`
+
+</div>
+
+<div slot="explanation">
+
+On affiche en descendant (3 2 1), puis en remontant (1 2 3).
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+Écrire `pgcd(a, b)` récursif (algorithme d'Euclide).
+
+</div>
+
+<div slot="hint">
+
+`pgcd(a, b) = pgcd(b, a % b)` et `pgcd(a, 0) = a`.
+
+</div>
+
+<div slot="solution">
+
+```c
+int pgcd(int a, int b) {
+    if (b == 0) return a;
+    return pgcd(b, a % b);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+`pgcd(48, 18) → pgcd(18, 12) → pgcd(12, 6) → pgcd(6, 0) = 6`.
+
+</div>
+
+</Exercise>

@@ -1,0 +1,200 @@
+---
+slug: fichiers
+order: 8
+year: 1
+semester: 2
+title: "Files"
+description: "Read and write text and binary files in C: fopen, fscanf, fgets, fwrite, fread and fclose."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explanation
+
+Variables disappear when the program ends. A **file** lets you **keep** data on disk. In C, we use a `FILE *` pointer: we **open** (`fopen`), **read/write**, then **close** (`fclose`). A **text** file is read with `fscanf`/`fgets`, and a **binary** file with `fread`/`fwrite`.
+
+## Key points
+
+- Modes: `"r"` read, `"w"` write (**erases** the content), `"a"` append at the end. Add `b` for binary: `"rb"`, `"wb"`.
+- `fopen` returns `NULL` on failure: **always test it**.
+- Text: `fprintf(f, ...)`, `fscanf(f, ...)`, `fgets(s, n, f)`, `fputs(s, f)`.
+- Binary: `fwrite(&x, sizeof x, 1, f)`, `fread(&x, sizeof x, 1, f)`.
+- `fscanf` returns the **number of values read**: useful to detect the end.
+- Always `fclose(f)`.
+
+## Example
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    FILE *f = fopen("nombres.txt", "w");
+    if (f == NULL) { printf("Erreur d'ouverture\n"); return 1; }
+    for (int i = 1; i <= 5; i++) fprintf(f, "%d\n", i * 10);
+    fclose(f);
+
+    f = fopen("nombres.txt", "r");
+    if (f == NULL) return 1;
+    int x, somme = 0;
+    while (fscanf(f, "%d", &x) == 1) {
+        somme += x;
+    }
+    fclose(f);
+    printf("Somme = %d\n", somme);
+    return 0;
+}
+```
+
+### Output
+
+```text
+Somme = 150
+```
+
+## Execution trace
+
+Reading `10 20 30` with `while (fscanf(...) == 1)`:
+
+<div class="trace" dir="ltr">
+
+| fscanf returns | x | somme | continue? |
+|---|---|---|---|
+| 1 | 10 | 10 | yes |
+| 1 | 20 | 30 | yes |
+| 1 | 30 | 60 | yes |
+| EOF (-1) | – | 60 | no → loop ends |
+
+</div>
+
+## Tips & tricks
+
+<Callout type="tip">
+
+- **Tip:** forget `fclose` and the data may **never** be written to disk.
+- The file is looked up in the folder where the program runs.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Trap:** `"w"` **erases** an existing file. To keep the data, use `"a"`.
+- **Trap:** `while (!feof(f))` often reads **one time too many**. Prefer `while (fscanf(...) == 1)` or `while (fgets(...) != NULL)`.
+
+</Callout>
+
+## Exercises
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Write the squares of the integers from 1 to `n` into `carres.txt`, one per line.
+
+</div>
+
+<div slot="hint">
+
+Mode `"w"` and `fprintf`.
+
+</div>
+
+<div slot="solution">
+
+```c
+FILE *f = fopen("carres.txt", "w");
+if (f == NULL) return 1;
+for (int i = 1; i <= n; i++)
+    fprintf(f, "%d\n", i * i);
+fclose(f);
+```
+
+</div>
+
+<div slot="explanation">
+
+Each `fprintf` works like `printf` but writes to the file.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Count the number of lines in a text file.
+
+</div>
+
+<div slot="hint">
+
+`fgets` reads a line and returns `NULL` at the end.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    FILE *f = fopen("data.txt", "r");
+    if (f == NULL) return 1;
+    char ligne[256];
+    int nb = 0;
+    while (fgets(ligne, sizeof ligne, f) != NULL) nb++;
+    fclose(f);
+    printf("%d lignes\n", nb);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Every successful call to `fgets` = one line (if it is longer than 255 characters it is read in two parts).
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+This code prints the last value **twice**. Why? Fix it.
+
+```c
+while (!feof(f)) {
+    fscanf(f, "%d", &x);
+    printf("%d\n", x);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+`feof` becomes true only **after** a failed read.
+
+</div>
+
+<div slot="solution">
+
+```c
+while (fscanf(f, "%d", &x) == 1) {
+    printf("%d\n", x);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+After the last value, `feof` is still false: the loop runs again, `fscanf` fails and `x` keeps its old value.
+
+</div>
+
+</Exercise>

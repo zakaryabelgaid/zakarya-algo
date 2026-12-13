@@ -1,0 +1,209 @@
+---
+slug: recursivite-avancee
+order: 10
+year: 2
+semester: null
+title: "Récursivité avancée"
+description: "Arbre d'appels, appels multiples, mémoïsation, Tours de Hanoï, recherche dichotomique récursive et backtracking."
+minutes: 35
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+On approfondit la récursivité : l'**arbre d'appels**, les appels **multiples** (comme Fibonacci), la **mémoïsation** pour éviter de recalculer, la récursivité sur les **tableaux**, et le **backtracking** (essayer un choix, explorer, puis revenir en arrière). Un classique : les **Tours de Hanoï**.
+
+## À retenir
+
+- Types : récursivité **directe** (f appelle f), **indirecte** (f appelle g qui appelle f), **terminale** (l'appel récursif est la dernière action), **multiple** (plusieurs appels).
+- `fib(n) = fib(n-1) + fib(n-2)` sans mémoïsation : **O(2ⁿ)** car les mêmes sous-problèmes sont recalculés.
+- Avec **mémoïsation** (on stocke les résultats) : **O(n)**.
+- Hanoï : `T(n) = 2·T(n-1) + 1`, soit `2ⁿ - 1` déplacements.
+- Backtracking : choisir → appeler récursivement → annuler le choix.
+- Récursif ou itératif ? Récursif = plus lisible ; itératif = moins de mémoire.
+
+## Exemple
+
+```c
+#include <stdio.h>
+
+/* Tower of Hanoi */
+void hanoi(int n, char from, char to, char via) {
+    if (n == 0) return;
+    hanoi(n - 1, from, via, to);
+    printf("Disk %d: %c -> %c\n", n, from, to);
+    hanoi(n - 1, via, to, from);
+}
+
+/* Fibonacci with memoization */
+long long memo[91];
+long long fib(int n) {
+    if (n <= 1) return n;
+    if (memo[n] != 0) return memo[n];
+    return memo[n] = fib(n - 1) + fib(n - 2);
+}
+
+int main(void) {
+    hanoi(2, 'A', 'C', 'B');
+    printf("fib(50) = %lld\n", fib(50));
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+Disk 1: A -> B
+Disk 2: A -> C
+Disk 1: B -> C
+fib(50) = 12586269025
+```
+
+## Trace d'exécution
+
+Arbre d'appels de `fib(4)` sans mémoïsation :
+
+```text
+fib(4)
+├─ fib(3)
+│  ├─ fib(2)
+│  │  ├─ fib(1) = 1
+│  │  └─ fib(0) = 0
+│  └─ fib(1) = 1
+└─ fib(2)            <- computed again!
+   ├─ fib(1) = 1
+   └─ fib(0) = 0
+```
+
+`fib(2)` is computed twice: memoization removes this waste.
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** dessinez l'**arbre d'appels** pour comprendre et pour calculer la complexité.
+- Pour Hanoï : 1) déplacer `n-1` disques vers l'auxiliaire, 2) déplacer le grand disque, 3) remettre `n-1` disques dessus.
+- Backtracking : n'oubliez pas **d'annuler** le choix avant d'essayer le suivant.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** Fibonacci récursif sans mémoïsation devient inutilisable dès `n ≈ 45`.
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="medium" type="write">
+
+<div slot="statement">
+
+Combien de déplacements pour `n` disques à Hanoï ? Écrire une fonction qui les compte.
+
+</div>
+
+<div slot="hint">
+
+`T(n) = 2·T(n-1) + 1`, `T(0) = 0`.
+
+</div>
+
+<div slot="solution">
+
+```c
+long long nb_moves(int n) {
+    if (n == 0) return 0;
+    return 2 * nb_moves(n - 1) + 1;     /* = 2^n - 1 */
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+3 disques → 7 déplacements ; 10 disques → 1023 ; 64 disques → plus de 1,8×10¹⁹.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Écrire la **recherche dichotomique récursive** dans un tableau trié.
+
+</div>
+
+<div slot="hint">
+
+Comparez avec l'élément du milieu, puis cherchez dans la bonne moitié.
+
+</div>
+
+<div slot="solution">
+
+```c
+int bs(const int t[], int lo, int hi, int x) {
+    if (lo > hi) return -1;                 /* not found */
+    int mid = lo + (hi - lo) / 2;
+    if (t[mid] == x) return mid;
+    if (x < t[mid]) return bs(t, lo, mid - 1, x);
+    return bs(t, mid + 1, hi, x);
+}
+/* call: bs(t, 0, n - 1, x) */
+```
+
+</div>
+
+<div slot="explanation">
+
+Chaque appel divise l'intervalle par 2 : complexité **O(log n)**.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="hard" type="write">
+
+<div slot="statement">
+
+Afficher **toutes** les chaînes binaires de longueur `n` (backtracking).
+
+</div>
+
+<div slot="hint">
+
+À chaque position, essayez `'0'` puis `'1'`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+
+void gen(char s[], int pos, int n) {
+    if (pos == n) {
+        s[n] = '\0';
+        printf("%s\n", s);
+        return;
+    }
+    s[pos] = '0'; gen(s, pos + 1, n);
+    s[pos] = '1'; gen(s, pos + 1, n);
+}
+/* in main: char s[21]; gen(s, 0, 3); prints 000 001 010 ... 111 */
+```
+
+</div>
+
+<div slot="explanation">
+
+`2ⁿ` chaînes au total. Le même tableau `s` est réutilisé : on écrase le choix précédent, c'est ça le « retour en arrière ».
+
+</div>
+
+</Exercise>

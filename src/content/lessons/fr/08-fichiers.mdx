@@ -1,0 +1,200 @@
+---
+slug: fichiers
+order: 8
+year: 1
+semester: 2
+title: "Les fichiers"
+description: "Lire et écrire des fichiers texte et binaires en C : fopen, fscanf, fgets, fwrite, fread et fclose."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Les variables disparaissent à la fin du programme. Un **fichier** permet de **conserver** des données sur le disque. En C, on utilise un pointeur `FILE *` : on **ouvre** (`fopen`), on **lit/écrit**, puis on **ferme** (`fclose`). Un fichier **texte** se lit avec `fscanf`/`fgets`, et un fichier **binaire** avec `fread`/`fwrite`.
+
+## À retenir
+
+- Modes : `"r"` lecture, `"w"` écriture (**efface** le contenu), `"a"` ajout à la fin. Ajouter `b` pour binaire : `"rb"`, `"wb"`.
+- `fopen` retourne `NULL` en cas d'échec : **toujours tester**.
+- Texte : `fprintf(f, ...)`, `fscanf(f, ...)`, `fgets(s, n, f)`, `fputs(s, f)`.
+- Binaire : `fwrite(&x, sizeof x, 1, f)`, `fread(&x, sizeof x, 1, f)`.
+- `fscanf` retourne le **nombre de valeurs lues** : utile pour détecter la fin.
+- Toujours `fclose(f)`.
+
+## Exemple
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    FILE *f = fopen("nombres.txt", "w");
+    if (f == NULL) { printf("Erreur d'ouverture\n"); return 1; }
+    for (int i = 1; i <= 5; i++) fprintf(f, "%d\n", i * 10);
+    fclose(f);
+
+    f = fopen("nombres.txt", "r");
+    if (f == NULL) return 1;
+    int x, somme = 0;
+    while (fscanf(f, "%d", &x) == 1) {
+        somme += x;
+    }
+    fclose(f);
+    printf("Somme = %d\n", somme);
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+Somme = 150
+```
+
+## Trace d'exécution
+
+Lecture de `10 20 30` avec `while (fscanf(...) == 1)` :
+
+<div class="trace" dir="ltr">
+
+| fscanf returns | x | somme | continue? |
+|---|---|---|---|
+| 1 | 10 | 10 | yes |
+| 1 | 20 | 30 | yes |
+| 1 | 30 | 60 | yes |
+| EOF (-1) | – | 60 | no → loop ends |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** oubliez `fclose` et les données peuvent ne **jamais** être écrites sur le disque.
+- Le fichier est cherché dans le dossier d'exécution du programme.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** `"w"` **efface** un fichier existant. Pour ne pas perdre les données, utilisez `"a"`.
+- **Piège :** `while (!feof(f))` lit souvent **une fois de trop**. Préférez `while (fscanf(...) == 1)` ou `while (fgets(...) != NULL)`.
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Écrire dans `carres.txt` les carrés des entiers de 1 à `n`, un par ligne.
+
+</div>
+
+<div slot="hint">
+
+Mode `"w"` et `fprintf`.
+
+</div>
+
+<div slot="solution">
+
+```c
+FILE *f = fopen("carres.txt", "w");
+if (f == NULL) return 1;
+for (int i = 1; i <= n; i++)
+    fprintf(f, "%d\n", i * i);
+fclose(f);
+```
+
+</div>
+
+<div slot="explanation">
+
+Chaque `fprintf` fonctionne comme `printf` mais vers le fichier.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Compter le nombre de lignes d'un fichier texte.
+
+</div>
+
+<div slot="hint">
+
+`fgets` lit une ligne et retourne `NULL` à la fin.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    FILE *f = fopen("data.txt", "r");
+    if (f == NULL) return 1;
+    char ligne[256];
+    int nb = 0;
+    while (fgets(ligne, sizeof ligne, f) != NULL) nb++;
+    fclose(f);
+    printf("%d lignes\n", nb);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Chaque appel réussi de `fgets` = une ligne (si elle est plus longue que 255 caractères elle est lue en deux fois).
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+Ce code affiche la dernière valeur **deux fois**. Pourquoi ? Corrigez.
+
+```c
+while (!feof(f)) {
+    fscanf(f, "%d", &x);
+    printf("%d\n", x);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+`feof` devient vrai seulement **après** une lecture ratée.
+
+</div>
+
+<div slot="solution">
+
+```c
+while (fscanf(f, "%d", &x) == 1) {
+    printf("%d\n", x);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Après la dernière valeur, `feof` est encore faux : la boucle refait un tour, `fscanf` échoue et `x` garde l'ancienne valeur.
+
+</div>
+
+</Exercise>

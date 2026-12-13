@@ -1,0 +1,194 @@
+---
+slug: variables
+order: 1
+year: 1
+semester: 1
+title: "المتغيّرات"
+description: "تصريح المتغيّرات وتهيئتها واستعمالها في C: الأنواع، العمليات، printf و scanf."
+minutes: 20
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+**المتغيّر** هو خانة في الذاكرة لها **اسم** و**نوع**، وتحتوي على قيمة. قبل استعماله يجب **تصريحه** (`int age;`) ثم يمكن **تهيئته** بقيمة أولى (`age = 20;`) أو الجمع بين الأمرين في سطر واحد (`int age = 20;`). نستعمل `printf` للعرض و`scanf` للقراءة من لوحة المفاتيح.
+
+## للتذكير
+
+- الأنواع الأساسية: `int` (عدد صحيح)، `float` / `double` (عدد حقيقي)، `char` (محرف).
+- العمليات: `+ - * / %` ؛ العملية `%` تعطي **باقي** القسمة الصحيحة.
+- `int / int` = **قسمة صحيحة** (`7 / 2` تعطي `3`). للحصول على نتيجة حقيقية: `(float)7 / 2` تعطي `3.5`.
+- الثابت: `const double PI = 3.14159;` أو `#define PI 3.14159`.
+- المحرف `char` هو في الحقيقة **عدد** (رمز ASCII): `'A'` قيمته `65`.
+
+## مثال
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    int age = 20;
+    float moyenne = 14.5f;
+    char grade = 'B';
+    const double PI = 3.14159;
+
+    printf("age=%d moyenne=%.2f grade=%c PI=%.3f\n", age, moyenne, grade, PI);
+
+    int a = 7, b = 2;
+    printf("%d %d %.2f\n", a / b, a % b, (float)a / b);
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+age=20 moyenne=14.50 grade=B PI=3.142
+3 1 3.50
+```
+
+## تتبّع التنفيذ
+
+تبديل قيمتي متغيّرين باستعمال `temp` (`a = 3`، `b = 8`):
+
+<div class="trace" dir="ltr">
+
+| Step | Instruction | a | b | temp |
+|---|---|---|---|---|
+| 0 | start | 3 | 8 | ? |
+| 1 | `temp = a;` | 3 | 8 | 3 |
+| 2 | `a = b;` | 8 | 8 | 3 |
+| 3 | `b = temp;` | 8 | 3 | 3 |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** هيّئ متغيّراتك دائمًا (`int somme = 0;`). المتغيّر غير المهيّأ يحتوي على قيمة عشوائية.
+- `%d` لـ `int`، `%f` لـ `float`، `%c` لـ `char`، `%s` للسلسلة. اختيار صيغة خاطئة يعطي عرضًا خاطئًا.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** `scanf("%d", n)` خطأ. يجب وضع العنوان: `scanf("%d", &n)`.
+- **فخّ:** `float c = 10 / 3;` تعطي `3.0` لأنّ القسمة تتمّ على أعداد صحيحة **قبل** الإسناد.
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+اقرأ عددين صحيحين `a` و`b`، بدّل قيمتيهما ثم اعرضهما.
+
+</div>
+
+<div slot="hint">
+
+تحتاج إلى متغيّر ثالث مؤقّت.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    int a, b, temp;
+    scanf("%d %d", &a, &b);
+    temp = a;
+    a = b;
+    b = temp;
+    printf("a=%d b=%d\n", a, b);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+نحفظ قيمة `a` في `temp` وإلا ضاعت عند الكتابة فوقها.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+ماذا يعرض هذا البرنامج؟
+
+```c
+int a = 10, b = 3;
+float c = a / b;
+printf("%.1f", c);
+```
+
+</div>
+
+<div slot="hint">
+
+انظر إلى نوع `a / b` قبل الإسناد.
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `3.0`
+
+</div>
+
+<div slot="explanation">
+
+`a / b` قسمة صحيحة (`3`) ثم تتحوّل إلى `3.0`. للحصول على `3.3` نكتب `(float)a / b`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+هذا الكود لا يقرأ العمر بشكل صحيح. صحّحه.
+
+```c
+int age;
+scanf("%d", age);
+printf("%d", age);
+```
+
+</div>
+
+<div slot="hint">
+
+`scanf` تحتاج أن تعرف **أين** تكتب القيمة.
+
+</div>
+
+<div slot="solution">
+
+```c
+int age;
+scanf("%d", &age);
+printf("%d", age);
+```
+
+</div>
+
+<div slot="explanation">
+
+`&age` هو عنوان `age`. بدون `&` تكتب `scanf` في عنوان غير صالح (توقّف البرنامج).
+
+</div>
+
+</Exercise>

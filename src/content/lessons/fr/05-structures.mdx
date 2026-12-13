@@ -1,0 +1,218 @@
+---
+slug: structures
+order: 5
+year: 1
+semester: 1
+title: "Les structures"
+description: "Regrouper des données de types différents avec struct et typedef, accéder aux champs et manipuler des tableaux de structures."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Une **structure** regroupe plusieurs données, de **types différents**, sous un seul nom : par exemple un étudiant a un nom, un âge et une moyenne. On définit un nouveau type avec `struct` (et souvent `typedef` pour éviter d'écrire `struct` à chaque fois). On accède aux **champs** avec le point `.`.
+
+## À retenir
+
+- `typedef struct { char nom[30]; int age; float moy; } Etudiant;`
+- Accès : `e.age = 20;` ; pour une chaîne : `strcpy(e.nom, "Ali");`
+- Tableau de structures : `Etudiant promo[30];` puis `promo[i].moy`.
+- On peut copier une structure avec `=`, mais on ne peut **pas** les comparer avec `==`.
+- Avec un **pointeur** vers une structure, on utilise `->` : `p->age`.
+
+## Exemple
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    char  nom[30];
+    int   age;
+    float moy;
+} Etudiant;
+
+void afficher(Etudiant e) {
+    printf("%s (%d ans) : %.2f\n", e.nom, e.age, e.moy);
+}
+
+int main(void) {
+    Etudiant promo[3] = {
+        {"Ali",   19, 13.5f},
+        {"Sara",  20, 16.0f},
+        {"Yacine", 19, 11.0f}
+    };
+    int best = 0;
+    for (int i = 1; i < 3; i++)
+        if (promo[i].moy > promo[best].moy) best = i;
+    afficher(promo[best]);
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+Sara (20 ans) : 16.00
+```
+
+## Trace d'exécution
+
+Recherche du meilleur étudiant :
+
+<div class="trace" dir="ltr">
+
+| i | promo[i].moy | best (after) |
+|---|---|---|
+| (init) | – | 0 (13.5) |
+| 1 | 16.0 | 1 |
+| 2 | 11.0 | 1 |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** passer une structure à une fonction la **copie**. Pour la modifier, passez son adresse (`Etudiant *e`, voir le cours sur les pointeurs).
+- Retenez : tableau = mêmes types ; structure = types différents.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** `e.nom = "Ali";` est interdit. Utilisez `strcpy(e.nom, "Ali");`.
+- **Piège :** `if (e1 == e2)` ne compile pas. Comparez champ par champ.
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Définir une structure `Point` (x, y en `double`) et écrire le code qui calcule la distance entre deux points.
+
+</div>
+
+<div slot="hint">
+
+`sqrt` est dans `<math.h>`. Distance = √((x2−x1)² + (y2−y1)²).
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+#include <math.h>
+
+typedef struct { double x, y; } Point;
+
+double distance(Point a, Point b) {
+    double dx = b.x - a.x, dy = b.y - a.y;
+    return sqrt(dx * dx + dy * dy);
+}
+
+int main(void) {
+    Point p = {0, 0}, q = {3, 4};
+    printf("%.2f\n", distance(p, q));   /* 5.00 */
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Une structure peut être passée et retournée comme n'importe quel type. À la compilation : `gcc ... -lm`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Lire `n` étudiants (nom, moyenne) puis afficher le nom de celui qui a la meilleure moyenne.
+
+</div>
+
+<div slot="hint">
+
+Gardez l'**indice** du meilleur, pas seulement sa moyenne.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+
+typedef struct { char nom[30]; float moy; } Etudiant;
+
+int main(void) {
+    Etudiant t[50];
+    int n, best = 0;
+    scanf("%d", &n);
+    for (int i = 0; i < n; i++)
+        scanf("%29s %f", t[i].nom, &t[i].moy);
+    for (int i = 1; i < n; i++)
+        if (t[i].moy > t[best].moy) best = i;
+    printf("%s : %.2f\n", t[best].nom, t[best].moy);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Pour une chaîne, `scanf("%s", t[i].nom)` n'a pas besoin de `&` ; pour un `float`, si.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+Ce code ne compile pas. Pourquoi ? Corrigez-le.
+
+```c
+Etudiant e;
+e.nom = "Ali";
+e.age = 19;
+```
+
+</div>
+
+<div slot="hint">
+
+Un nom est un tableau de `char`.
+
+</div>
+
+<div slot="solution">
+
+```c
+Etudiant e;
+strcpy(e.nom, "Ali");     /* #include <string.h> */
+e.age = 19;
+```
+
+</div>
+
+<div slot="explanation">
+
+On ne peut pas affecter un tableau avec `=` ; il faut copier ses caractères avec `strcpy`.
+
+</div>
+
+</Exercise>

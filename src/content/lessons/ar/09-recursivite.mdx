@@ -1,0 +1,190 @@
+---
+slug: recursivite
+order: 9
+year: 1
+semester: 2
+title: "العودية (مدخل)"
+description: "فهم دالة تستدعي نفسها: الحالة الأساسية، الحالة العودية، مكدّس الاستدعاءات وأمثلة أولى."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+تكون الدالة **عودية** عندما **تستدعي نفسها**. ولها دائمًا جزءان: **حالة أساسية** (cas de base) توقف الاستدعاءات، و**حالة عودية** تستدعي الدالة من جديد على مسألة **أصغر**. كل استدعاء يُوضع في **مكدّس الاستدعاءات** ثم يُزال عند الرجوع.
+
+## للتذكير
+
+- النموذج: `إذا (حالة أساسية) أرجع ... ؛ وإلا أرجع f(أصغر)`.
+- مثال: `n! = n × (n-1)!` مع `0! = 1`.
+- بدون حالة أساسية (أو إن لم نقترب منها): **امتلاء المكدّس** (stack overflow).
+- كل عودية يمكن كتابتها بحلقة، لكنّ العودية غالبًا **أوضح**.
+
+## مثال
+
+```c
+#include <stdio.h>
+
+long long fact(int n) {
+    if (n <= 1) return 1;            /* base case */
+    return n * fact(n - 1);          /* recursive case */
+}
+
+int somme_chiffres(int n) {
+    if (n == 0) return 0;
+    return n % 10 + somme_chiffres(n / 10);
+}
+
+int main(void) {
+    printf("%lld\n", fact(5));
+    printf("%d\n", somme_chiffres(1234));
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+120
+10
+```
+
+## تتبّع التنفيذ
+
+`fact(4)`:
+
+<div class="trace" dir="ltr">
+
+| Call | Waits for | Returns |
+|---|---|---|
+| fact(4) | 4 × fact(3) | 24 |
+| fact(3) | 3 × fact(2) | 6 |
+| fact(2) | 2 × fact(1) | 2 |
+| fact(1) | – (base case) | 1 |
+
+</div>
+
+أثناء الصعود: `1 → 2×1=2 → 3×2=6 → 4×6=24`.
+
+## نصائح
+
+<Callout type="tip">
+
+- **نصيحة:** اكتب **الحالة الأساسية** أوّلًا ثم الحالة العودية.
+- ثق بالدالة: افترض أنّ `fact(n-1)` تعمل، واستعملها لحساب `fact(n)`.
+- العودية تستهلك **ذاكرة** (خانة في المكدّس لكل استدعاء).
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** يجب أن **يقترب** الوسيط من الحالة الأساسية (`n-1`، `n/2`...).
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+اكتب دالة عودية `somme(n)` تُرجع `1 + 2 + ... + n`.
+
+</div>
+
+<div slot="hint">
+
+`somme(n) = n + somme(n-1)` و`somme(0) = 0`.
+
+</div>
+
+<div slot="solution">
+
+```c
+int somme(int n) {
+    if (n == 0) return 0;
+    return n + somme(n - 1);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+`somme(3) = 3 + 2 + 1 + 0 = 6`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+ماذا تعرض `f(3)` ؟
+
+```c
+void f(int n) {
+    if (n == 0) return;
+    printf("%d ", n);
+    f(n - 1);
+    printf("%d ", n);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+يوجد عرض **قبل** الاستدعاء العودي وعرض **بعده**.
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `3 2 1 1 2 3`
+
+</div>
+
+<div slot="explanation">
+
+نعرض أثناء النزول (3 2 1) ثم أثناء الصعود (1 2 3).
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+اكتب `pgcd(a, b)` عودية (خوارزمية إقليدس).
+
+</div>
+
+<div slot="hint">
+
+`pgcd(a, b) = pgcd(b, a % b)` و`pgcd(a, 0) = a`.
+
+</div>
+
+<div slot="solution">
+
+```c
+int pgcd(int a, int b) {
+    if (b == 0) return a;
+    return pgcd(b, a % b);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+`pgcd(48, 18) → pgcd(18, 12) → pgcd(12, 6) → pgcd(6, 0) = 6`.
+
+</div>
+
+</Exercise>

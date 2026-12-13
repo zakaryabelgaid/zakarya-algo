@@ -1,0 +1,255 @@
+---
+slug: tri
+order: 11
+year: 2
+semester: null
+title: "خوارزميات الفرز"
+description: "فرز مصفوفة في C: الفقاعات، الاختيار، الإدراج، الدمج والفرز السريع مع التعقيدات والاستقرار."
+minutes: 45
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## الشرح
+
+**فرز** مصفوفة يعني ترتيبها تصاعديًا (أو تنازليًا). توجد طرق فرز **بسيطة** لكنها بطيئة (**O(n²)**): الفقاعات، الاختيار، الإدراج؛ وطرق **سريعة** (**O(n log n)**): الدمج والفرز السريع (quick sort) وهي مبنيّة على «فرّق تسُد».
+
+## للتذكير
+
+- **الفقاعات**: تقارن الجارين وتبدّل إن كانا غير مرتّبين؛ الأكبر «يصعد» إلى النهاية.
+- **الاختيار**: تبحث عن الأصغر وتضعه في أوّل موضع ثم تعيد العملية على الباقي.
+- **الإدراج**: تدرج كل عنصر في مكانه داخل الجزء المرتّب (ممتاز على مصفوفة شبه مرتّبة).
+- **الدمج**: تقسم إلى نصفين، ترتّب كل نصف ثم **تدمج**. دائمًا O(n log n) لكنها تستعمل مصفوفة مساعدة.
+- **السريع**: تختار **محورًا (pivot)**، تضع الأصغر على اليسار والأكبر على اليمين ثم عودية. المتوسط O(n log n) وأسوأ حالة O(n²).
+- الفرز **مستقرّ (stable)** إن حافظ على ترتيب العناصر المتساوية (الفقاعات، الإدراج، الدمج: نعم؛ الاختيار، السريع: لا).
+
+<div class="trace" dir="ltr">
+
+| الفرز | الأفضل | المتوسط | الأسوأ | الذاكرة | مستقرّ |
+|---|---|---|---|---|---|
+| الفقاعات (مع راية) | O(n) | O(n²) | O(n²) | O(1) | نعم |
+| الاختيار | O(n²) | O(n²) | O(n²) | O(1) | لا |
+| الإدراج | O(n) | O(n²) | O(n²) | O(1) | نعم |
+| الدمج | O(n log n) | O(n log n) | O(n log n) | O(n) | نعم |
+| السريع | O(n log n) | O(n log n) | O(n²) | O(log n) | لا |
+
+</div>
+
+## مثال
+
+```c
+#include <stdio.h>
+
+void swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }
+
+void bubble_sort(int t[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int swapped = 0;
+        for (int j = 0; j < n - 1 - i; j++)
+            if (t[j] > t[j + 1]) { swap(&t[j], &t[j + 1]); swapped = 1; }
+        if (!swapped) break;                       /* already sorted */
+    }
+}
+
+void selection_sort(int t[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int min = i;
+        for (int j = i + 1; j < n; j++)
+            if (t[j] < t[min]) min = j;
+        if (min != i) swap(&t[i], &t[min]);
+    }
+}
+
+void insertion_sort(int t[], int n) {
+    for (int i = 1; i < n; i++) {
+        int key = t[i], j = i - 1;
+        while (j >= 0 && t[j] > key) { t[j + 1] = t[j]; j--; }
+        t[j + 1] = key;
+    }
+}
+
+void merge(int t[], int tmp[], int lo, int mid, int hi) {
+    int i = lo, j = mid + 1, k = lo;
+    while (i <= mid && j <= hi)
+        tmp[k++] = (t[i] <= t[j]) ? t[i++] : t[j++];
+    while (i <= mid) tmp[k++] = t[i++];
+    while (j <= hi)  tmp[k++] = t[j++];
+    for (k = lo; k <= hi; k++) t[k] = tmp[k];
+}
+
+void merge_sort(int t[], int tmp[], int lo, int hi) {
+    if (lo >= hi) return;
+    int mid = lo + (hi - lo) / 2;
+    merge_sort(t, tmp, lo, mid);
+    merge_sort(t, tmp, mid + 1, hi);
+    merge(t, tmp, lo, mid, hi);
+}
+
+int partition(int t[], int lo, int hi) {
+    int pivot = t[hi], i = lo - 1;
+    for (int j = lo; j < hi; j++)
+        if (t[j] <= pivot) { i++; swap(&t[i], &t[j]); }
+    swap(&t[i + 1], &t[hi]);
+    return i + 1;
+}
+
+void quick_sort(int t[], int lo, int hi) {
+    if (lo < hi) {
+        int p = partition(t, lo, hi);
+        quick_sort(t, lo, p - 1);
+        quick_sort(t, p + 1, hi);
+    }
+}
+
+int main(void) {
+    int t[6] = {5, 1, 4, 2, 8, 3};
+    bubble_sort(t, 6);
+    for (int i = 0; i < 6; i++) printf("%d ", t[i]);
+    printf("\n");
+    return 0;
+}
+```
+
+### النتيجة
+
+```text
+1 2 3 4 5 8 
+```
+
+## تتبّع التنفيذ
+
+فرز الفقاعات على `[5, 1, 4, 2]`:
+
+<div class="trace" dir="ltr">
+
+| Pass | Array after the pass | Comment |
+|---|---|---|
+| start | 5 1 4 2 | |
+| 1 | 1 4 2 5 | 5 "bubbles" to the end |
+| 2 | 1 2 4 5 | 4 is in place |
+| 3 | 1 2 4 5 | no swap → stop (flag) |
+
+</div>
+
+## نصائح
+
+<Callout type="tip">
+
+- **حيلة للحفظ:** *الفقاعات* = الجيران؛ *الاختيار* = الأصغر؛ *الإدراج* = مثل ترتيب أوراق اللعب في اليد.
+- في الامتحان، اعرف كيف تُجري **كل مرحلة** على مصفوفة صغيرة.
+- الفرز السريع: اختيار المحور مهمّ. على مصفوفة مرتّبة مع محور = آخر عنصر نحصل على **أسوأ حالة** O(n²).
+- عمليًا توجد الدالة الجاهزة `qsort` في `<stdlib.h>`.
+
+</Callout>
+
+<Callout type="trap">
+
+- **فخّ:** في فرز الفقاعات تذهب الحلقة الداخلية إلى `n-1-i` (العناصر الأخيرة وُضعت في أماكنها).
+
+</Callout>
+
+## تمارين
+
+<Exercise n="1" level="easy" type="predict">
+
+<div slot="statement">
+
+ما هي المصفوفة `[4, 3, 2, 1]` بعد **مرحلة واحدة** من فرز الفقاعات؟
+
+</div>
+
+<div slot="hint">
+
+الأكبر يذهب إلى أقصى اليمين.
+
+</div>
+
+<div slot="solution">
+
+**الحل:** `[3, 2, 1, 4]`
+
+</div>
+
+<div slot="explanation">
+
+4>3 تبديل ← 3 4 2 1 ؛ 4>2 ← 3 2 4 1 ؛ 4>1 ← 3 2 1 4.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+عدّل فرز الإدراج ليرتّب بشكل **تنازلي**.
+
+</div>
+
+<div slot="hint">
+
+غيّر عامل مقارنة واحدًا فقط.
+
+</div>
+
+<div slot="solution">
+
+```c
+void insertion_sort_desc(int t[], int n) {
+    for (int i = 1; i < n; i++) {
+        int key = t[i], j = i - 1;
+        while (j >= 0 && t[j] < key) {      /* < instead of > */
+            t[j + 1] = t[j];
+            j--;
+        }
+        t[j + 1] = key;
+    }
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+نزيح العناصر **الأصغر** من `key` نحو اليمين.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+ادمج مصفوفتين **مرتّبتين مسبقًا** `a` (الحجم `na`) و`b` (الحجم `nb`) في مصفوفة `c`.
+
+</div>
+
+<div slot="hint">
+
+ثلاثة فهارس `i` و`j` و`k` ثم انسخ الباقي.
+
+</div>
+
+<div slot="solution">
+
+```c
+void fusion(const int a[], int na, const int b[], int nb, int c[]) {
+    int i = 0, j = 0, k = 0;
+    while (i < na && j < nb)
+        c[k++] = (a[i] <= b[j]) ? a[i++] : b[j++];
+    while (i < na) c[k++] = a[i++];
+    while (j < nb) c[k++] = b[j++];
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+التعقيد **O(na + nb)**: كل عنصر يُنسخ مرّة واحدة. وهذه هي الخطوة الأساسية في فرز الدمج.
+
+</div>
+
+</Exercise>

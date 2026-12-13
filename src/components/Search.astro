@@ -1,0 +1,154 @@
+---
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<div
+  class="search"
+  data-search
+  data-lang={lang}
+  data-loading={t("search.loading")}
+  data-no-results={t("search.noresults")}
+>
+  <label class="sr-only" for="site-search">{t("search.label")}</label>
+  <div class="search-field">
+    <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"></circle>
+      <path d="m16 16 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+    </svg>
+    <input
+      id="site-search"
+      type="search"
+      placeholder={t("nav.search")}
+      aria-label={t("search.label")}
+      autocomplete="off"
+      spellcheck="false"
+      data-search-input
+    />
+  </div>
+  <div class="search-panel" data-search-panel hidden>
+    <p class="search-status" data-search-status>{t("search.hint")}</p>
+    <ul class="search-results" data-search-results></ul>
+  </div>
+</div>
+
+<script>
+  type PagefindResult = {
+    data: () => Promise<{ url: string; excerpt: string; meta: { title?: string } }>;
+  };
+
+  type PagefindModule = {
+    options: (options: Record<string, unknown>) => Promise<void>;
+    search: (query: string) => Promise<{ results: PagefindResult[] }>;
+  };
+
+  if (!(window as Window & { __bsSearchInit?: boolean }).__bsSearchInit) {
+    (window as Window & { __bsSearchInit?: boolean }).__bsSearchInit = true;
+
+    let pagefindPromise: Promise<PagefindModule> | null = null;
+    let debounce: number | undefined;
+
+    const getPagefind = () => {
+      const pagefindUrl = "/pagefind/pagefind.js";
+      pagefindPromise ??= import(/* @vite-ignore */ pagefindUrl).then(
+        async (module) => {
+          const pagefind = module as unknown as PagefindModule;
+          await pagefind.options({ excerptLength: 24 });
+          return pagefind;
+        },
+      );
+      return pagefindPromise;
+    };
+
+    const safeExcerpt = (html: string) => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      doc.body.querySelectorAll("*").forEach((element) => {
+        if (element.tagName !== "MARK") {
+          element.replaceWith(...Array.from(element.childNodes));
+        }
+      });
+      return doc.body.innerHTML;
+    };
+
+    const closePanel = (search: HTMLElement) => {
+      const panel = search.querySelector<HTMLElement>("[data-search-panel]");
+      const results = search.querySelector<HTMLElement>("[data-search-results]");
+      if (panel) panel.hidden = true;
+      if (results) results.replaceChildren();
+    };
+
+    document.addEventListener("input", (event) => {
+      const input = event.target as HTMLInputElement | null;
+      if (!input?.matches("[data-search-input]")) return;
+      const search = input.closest<HTMLElement>("[data-search]");
+      if (!search) return;
+
+      const panel = search.querySelector<HTMLElement>("[data-search-panel]");
+      const status = search.querySelector<HTMLElement>("[data-search-status]");
+      const results = search.querySelector<HTMLElement>("[data-search-results]");
+      if (!panel || !status || !results) return;
+
+      window.clearTimeout(debounce);
+      const query = input.value.trim();
+      if (query.length < 2) {
+        closePanel(search);
+        return;
+      }
+
+      panel.hidden = false;
+      status.hidden = false;
+      status.textContent = search.dataset.loading ?? "Searching...";
+      results.replaceChildren();
+
+      debounce = window.setTimeout(async () => {
+        try {
+          const pagefind = await getPagefind();
+          const found = await pagefind.search(query);
+          const data = await Promise.all(found.results.slice(0, 6).map((result) => result.data()));
+          results.replaceChildren();
+          if (data.length === 0) {
+            status.hidden = false;
+            status.textContent = search.dataset.noResults ?? "No results.";
+            return;
+          }
+          status.hidden = true;
+          data.forEach((item) => {
+            const li = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = item.url;
+            link.className = "search-result";
+            const title = document.createElement("span");
+            title.className = "search-result-title";
+            title.textContent = item.meta.title ?? item.url;
+            const excerpt = document.createElement("span");
+            excerpt.className = "search-result-excerpt";
+            excerpt.innerHTML = safeExcerpt(item.excerpt);
+            link.append(title, excerpt);
+            li.append(link);
+            results.append(li);
+          });
+        } catch {
+          status.hidden = false;
+          status.textContent = search.dataset.noResults ?? "No results.";
+        }
+      }, 220);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        const input = event.target as HTMLElement | null;
+        const search = input?.closest<HTMLElement>("[data-search]");
+        if (search) closePanel(search);
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      const target = event.target as Element | null;
+      document.querySelectorAll<HTMLElement>("[data-search]").forEach((search) => {
+        if (!target || !search.contains(target)) closePanel(search);
+      });
+    });
+  }
+</script>

@@ -1,0 +1,194 @@
+---
+slug: variables
+order: 1
+year: 1
+semester: 1
+title: "Variables"
+description: "Declare, initialize and use variables in C: types, operators, printf and scanf."
+minutes: 20
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explanation
+
+A **variable** is a memory cell that has a **name** and a **type**, and holds a value. Before using it, you **declare** it (`int age;`), then you can **initialize** it (`age = 20;`) or do both in one line (`int age = 20;`). We print with `printf` and read from the keyboard with `scanf`.
+
+## Key points
+
+- Basic types: `int` (integer), `float` / `double` (real number), `char` (character).
+- Operators: `+ - * / %` ; `%` gives the **remainder** of integer division.
+- `int / int` = **integer division** (`7 / 2` gives `3`). For a real result: `(float)7 / 2` gives `3.5`.
+- Constant: `const double PI = 3.14159;` or `#define PI 3.14159`.
+- A `char` is really a **number** (ASCII code): `'A'` is `65`.
+
+## Example
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    int age = 20;
+    float moyenne = 14.5f;
+    char grade = 'B';
+    const double PI = 3.14159;
+
+    printf("age=%d moyenne=%.2f grade=%c PI=%.3f\n", age, moyenne, grade, PI);
+
+    int a = 7, b = 2;
+    printf("%d %d %.2f\n", a / b, a % b, (float)a / b);
+    return 0;
+}
+```
+
+### Output
+
+```text
+age=20 moyenne=14.50 grade=B PI=3.142
+3 1 3.50
+```
+
+## Execution trace
+
+Swapping two variables with `temp` (`a = 3`, `b = 8`):
+
+<div class="trace" dir="ltr">
+
+| Step | Instruction | a | b | temp |
+|---|---|---|---|---|
+| 0 | start | 3 | 8 | ? |
+| 1 | `temp = a;` | 3 | 8 | 3 |
+| 2 | `a = b;` | 8 | 8 | 3 |
+| 3 | `b = temp;` | 8 | 3 | 3 |
+
+</div>
+
+## Tips & tricks
+
+<Callout type="tip">
+
+- **Tip:** always initialize your variables (`int somme = 0;`). An uninitialized variable holds an unpredictable value.
+- `%d` for `int`, `%f` for `float`, `%c` for `char`, `%s` for a string. A wrong format gives wrong output.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Trap:** `scanf("%d", n)` is wrong. You need the address: `scanf("%d", &n)`.
+- **Trap:** `float c = 10 / 3;` gives `3.0` because the division is done with integers **before** the assignment.
+
+</Callout>
+
+## Exercises
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Read two integers `a` and `b`, swap their values and print them.
+
+</div>
+
+<div slot="hint">
+
+You need a third, temporary variable.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    int a, b, temp;
+    scanf("%d %d", &a, &b);
+    temp = a;
+    a = b;
+    b = temp;
+    printf("a=%d b=%d\n", a, b);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+We save `a` in `temp`, otherwise its value would be overwritten.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+What does this program print?
+
+```c
+int a = 10, b = 3;
+float c = a / b;
+printf("%.1f", c);
+```
+
+</div>
+
+<div slot="hint">
+
+Look at the type of `a / b` before the assignment.
+
+</div>
+
+<div slot="solution">
+
+**Solution:** `3.0`
+
+</div>
+
+<div slot="explanation">
+
+`a / b` is integer division (`3`), then `3` is converted to `3.0`. To get `3.3`, use `(float)a / b`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+This code does not read the age correctly. Fix it.
+
+```c
+int age;
+scanf("%d", age);
+printf("%d", age);
+```
+
+</div>
+
+<div slot="hint">
+
+`scanf` needs to know **where** to write.
+
+</div>
+
+<div slot="solution">
+
+```c
+int age;
+scanf("%d", &age);
+printf("%d", age);
+```
+
+</div>
+
+<div slot="explanation">
+
+`&age` is the address of `age`. Without `&`, `scanf` writes to an invalid address (crash).
+
+</div>
+
+</Exercise>

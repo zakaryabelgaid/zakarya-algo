@@ -1,0 +1,206 @@
+---
+slug: boucles
+order: 3
+year: 1
+semester: 1
+title: "Loops"
+description: "for, while and do...while: repeat instructions, accumulate, nest loops and avoid infinite loops."
+minutes: 25
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explanation
+
+A **loop** repeats instructions. `for` is used when you know the number of repetitions, `while` when you repeat **as long as** a condition is true (it may never run), and `do ... while` runs the block **at least once**.
+
+## Key points
+
+- `for (init; condition; step) { ... }`
+- `break` leaves the loop, `continue` moves to the next iteration.
+- Nested loops: the inner loop runs **completely** on every turn of the outer loop.
+- A loop must **terminate**: the condition must eventually become false.
+
+## Example
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    int n = 5, somme = 0;
+    for (int i = 1; i <= n; i++) {
+        somme += i;
+    }
+    printf("Somme = %d\n", somme);
+
+    int k = 1;
+    while (k <= 3) {
+        printf("%d ", k);
+        k++;
+    }
+    printf("\n");
+
+    for (int i = 1; i <= 3; i++) {          /* triangle */
+        for (int j = 1; j <= i; j++) printf("*");
+        printf("\n");
+    }
+    return 0;
+}
+```
+
+### Output
+
+```text
+Somme = 15
+1 2 3 
+*
+**
+***
+```
+
+## Execution trace
+
+Sum from 1 to 4 (`somme = 0`):
+
+<div class="trace" dir="ltr">
+
+| i | somme (after) |
+|---|---|
+| 1 | 1 |
+| 2 | 3 |
+| 3 | 6 |
+| 4 | 10 |
+
+</div>
+
+## Tips & tricks
+
+<Callout type="tip">
+
+- **Tip:** for an accumulation, initialize **before** the loop (`somme = 0`, `produit = 1`).
+- `do ... while` is ideal to **validate input** (ask again while the value is invalid).
+
+</Callout>
+
+<Callout type="trap">
+
+- **Trap:** infinite loop if you forget `i++` inside a `while`.
+- **Trap:** `for (i = 0; i <= n; i++)` on an array of size `n` goes out of bounds. Use `i < n`.
+
+</Callout>
+
+## Exercises
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Compute `n!` (factorial) for an integer `n` read from the keyboard.
+
+</div>
+
+<div slot="hint">
+
+The product starts at 1, not 0.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    int n;
+    unsigned long long f = 1;
+    scanf("%d", &n);
+    for (int i = 2; i <= n; i++)
+        f *= i;
+    printf("%d! = %llu\n", n, f);
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+`0! = 1`, and the loop does not run for `n` = 0 or 1. `unsigned long long` handles large results (up to 20!).
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+What does this code print?
+
+```c
+for (int i = 0; i < 5; i++) {
+    if (i == 2) continue;
+    printf("%d ", i);
+}
+```
+
+</div>
+
+<div slot="hint">
+
+`continue` skips the rest of **this** iteration.
+
+</div>
+
+<div slot="solution">
+
+**Solution:** `0 1 3 4`
+
+</div>
+
+<div slot="explanation">
+
+For `i = 2` we skip the `printf`, and the loop continues with `i = 3`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="write">
+
+<div slot="statement">
+
+Write a program that says whether an integer `n ≥ 2` is prime.
+
+</div>
+
+<div slot="hint">
+
+It is enough to test divisors `i` such that `i * i <= n`.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    int n, premier = 1;
+    scanf("%d", &n);
+    for (int i = 2; i * i <= n; i++) {
+        if (n % i == 0) { premier = 0; break; }
+    }
+    printf(premier ? "Premier\n" : "Non premier\n");
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+If `n` has a divisor, it has one `≤ √n`. The `break` stops as soon as one is found.
+
+</div>
+
+</Exercise>

@@ -1,0 +1,269 @@
+---
+slug: arbres-avl
+order: 13
+year: 2
+semester: null
+title: "Binary trees and AVL trees"
+description: "Binary search trees, preorder/inorder/postorder traversals, balance factor, rotations and AVL trees."
+minutes: 50
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explanation
+
+A **binary tree** is a hierarchical structure where each **node** has at most **two children**: left and right. A **binary search tree (BST)** adds a rule: for each node, all keys in the **left** subtree are **smaller** and those in the **right** subtree are **larger**. But a BST can become unbalanced (like a list): search then costs O(n). An **AVL tree** is a BST that **rebalances itself automatically** with **rotations**, which guarantees **O(log n)**.
+
+## Key points
+
+- Vocabulary: **root**, **leaf** (node without children), **height** (number of levels), **depth**, **subtree**.
+- Traversals (recursive): **preorder** (root, left, right), **inorder** (left, root, right), **postorder** (left, right, root) and **level order** (with a queue).
+- The **inorder** traversal of a BST gives the keys **sorted**.
+- Search / insert in a BST: compare and go left or right.
+- **AVL**: for each node, **balance factor = height(left) − height(right)**, which must be `-1`, `0` or `+1`.
+- If the factor becomes **+2** or **−2**, we rotate:
+  - **LL** (left-left) → **right** rotation ;
+  - **RR** (right-right) → **left** rotation ;
+  - **LR** → **left** rotation on the left child, then **right** rotation ;
+  - **RL** → **right** rotation on the right child, then **left** rotation.
+- AVL complexity: search, insertion, deletion in **O(log n)**.
+
+## Example
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int key;
+    struct Node *left, *right;
+    int height;
+} Node;
+
+int max(int a, int b)   { return a > b ? a : b; }
+int height(Node *n)     { return n ? n->height : 0; }
+int balance(Node *n)    { return n ? height(n->left) - height(n->right) : 0; }
+void update(Node *n)    { n->height = 1 + max(height(n->left), height(n->right)); }
+
+Node *new_node(int key) {
+    Node *n = malloc(sizeof(Node));
+    n->key = key; n->left = n->right = NULL; n->height = 1;
+    return n;
+}
+
+Node *rotate_right(Node *y) {
+    Node *x = y->left;
+    Node *t = x->right;
+    x->right = y;
+    y->left = t;
+    update(y); update(x);           /* y first: it is now below x */
+    return x;                       /* new root of this subtree */
+}
+
+Node *rotate_left(Node *x) {
+    Node *y = x->right;
+    Node *t = y->left;
+    y->left = x;
+    x->right = t;
+    update(x); update(y);
+    return y;
+}
+
+Node *insert(Node *n, int key) {
+    if (n == NULL) return new_node(key);
+    if (key < n->key)      n->left  = insert(n->left, key);
+    else if (key > n->key) n->right = insert(n->right, key);
+    else return n;                              /* no duplicates */
+
+    update(n);
+    int b = balance(n);
+
+    if (b > 1  && key < n->left->key)  return rotate_right(n);               /* LL */
+    if (b < -1 && key > n->right->key) return rotate_left(n);                /* RR */
+    if (b > 1  && key > n->left->key)  { n->left  = rotate_left(n->left);    /* LR */
+                                         return rotate_right(n); }
+    if (b < -1 && key < n->right->key) { n->right = rotate_right(n->right);  /* RL */
+                                         return rotate_left(n); }
+    return n;
+}
+
+void inorder(Node *n)   { if (n) { inorder(n->left);  printf("%d ", n->key); inorder(n->right); } }
+void preorder(Node *n)  { if (n) { printf("%d ", n->key); preorder(n->left); preorder(n->right); } }
+void postorder(Node *n) { if (n) { postorder(n->left); postorder(n->right); printf("%d ", n->key); } }
+
+void free_tree(Node *n) { if (n) { free_tree(n->left); free_tree(n->right); free(n); } }
+
+int main(void) {
+    Node *root = NULL;
+    int keys[] = {10, 20, 30, 40, 50, 25};
+    for (int i = 0; i < 6; i++) root = insert(root, keys[i]);
+
+    printf("preorder : "); preorder(root);  printf("\n");
+    printf("inorder  : "); inorder(root);   printf("\n");
+    printf("height   : %d\n", height(root));
+    free_tree(root);
+    return 0;
+}
+```
+
+### Output
+
+```text
+preorder : 30 20 10 25 40 50 
+inorder  : 10 20 25 30 40 50 
+height   : 3
+```
+
+## Execution trace
+
+AVL insertion of 10, 20, 30:
+
+<div class="trace" dir="ltr">
+
+| Step | Tree (root(left, right)) | Balance problem | Action |
+|---|---|---|---|
+| insert 10 | 10 | none | – |
+| insert 20 | 10(−, 20) | none (balance of 10 = −1) | – |
+| insert 30 | 10(−, 20(−, 30)) | balance of 10 = **−2** (case **RR**) | rotate **left** at 10 |
+| result | 20(10, 30) | balanced | root = 20 |
+
+</div>
+
+## Tips & tricks
+
+<Callout type="tip">
+
+- **Tip:** to identify the rotation, look at the **path from the unbalanced node to the insertion**: left-left, right-right, left-right, right-left.
+- **Simple** cases (LL, RR) = **one** rotation ; **double** cases (LR, RL) = **two** rotations.
+- The **inorder** traversal of a BST = sorted keys. Very useful in an exam to check.
+- Remember to free the tree with `free` (a **postorder** traversal).
+
+</Callout>
+
+<Callout type="trap">
+
+- **Trap:** after a rotation, **recompute heights** (first the node that became a child, then the new root).
+- **Trap:** do not confuse **height** (number of levels) and **depth** (distance from the root). Use your teacher's convention.
+
+</Callout>
+
+## Exercises
+
+<Exercise n="1" level="easy" type="predict">
+
+<div slot="statement">
+
+We insert into a BST (unbalanced) in this order: `50, 30, 70, 20, 40`. Give the preorder, inorder and postorder traversals.
+
+</div>
+
+<div slot="hint">
+
+50 is the root ; 30 and 70 are its children ; 20 and 40 are the children of 30.
+
+</div>
+
+<div slot="solution">
+
+```text
+Tree:        50
+            /  \
+          30    70
+         /  \
+       20    40
+
+preorder : 50 30 20 40 70
+inorder  : 20 30 40 50 70
+postorder: 20 40 30 70 50
+```
+
+</div>
+
+<div slot="explanation">
+
+The inorder traversal is sorted, which confirms that the tree is a valid BST.
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="write">
+
+<div slot="statement">
+
+Write two recursive functions: `hauteur(Node *n)` (height of the tree) and `compter(Node *n)` (number of nodes). What is the complexity?
+
+</div>
+
+<div slot="hint">
+
+Base case: empty tree.
+
+</div>
+
+<div slot="solution">
+
+```c
+int hauteur(Node *n) {
+    if (n == NULL) return 0;
+    int hg = hauteur(n->left), hd = hauteur(n->right);
+    return 1 + (hg > hd ? hg : hd);
+}
+
+int compter(Node *n) {
+    if (n == NULL) return 0;
+    return 1 + compter(n->left) + compter(n->right);
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Each node is visited once: **O(n)**.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="hard" type="predict">
+
+<div slot="statement">
+
+We insert into an **AVL**: `10, 20, 30, 40, 50, 25`. Which rotations were made? Give the final **preorder** traversal.
+
+</div>
+
+<div slot="hint">
+
+There are two simple rotations and then one double rotation.
+
+</div>
+
+<div slot="solution">
+
+**Solution:** `preorder: 30 20 10 25 40 50`
+
+```text
+insert 10, 20, 30  -> RR at 10 -> rotate left      : 20(10, 30)
+insert 40          -> 20(10, 30(-, 40))            (balanced)
+insert 50          -> RR at 30 -> rotate left      : 20(10, 40(30, 50))
+insert 25          -> goes under 30
+                      balance(20) = -2, case RL    -> rotate right at 40, then rotate left at 20
+Final:         30
+             /    \
+           20      40
+          /  \       \
+        10    25      50
+```
+
+</div>
+
+<div slot="explanation">
+
+After inserting 25, the imbalance is at node 20, in its right subtree (40) then left (30): case **RL** = right rotation then left rotation.
+
+</div>
+
+</Exercise>

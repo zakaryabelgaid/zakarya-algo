@@ -1,0 +1,200 @@
+---
+slug: conditions
+order: 2
+year: 1
+semester: 1
+title: "Les conditions"
+description: "if, else if, else et switch : prendre des décisions en C sans tomber dans les pièges classiques."
+minutes: 20
+---
+
+import Exercise from "../../../components/Exercise.astro";
+import Callout from "../../../components/Callout.astro";
+
+## Explication
+
+Une **condition** permet d'exécuter un bloc d'instructions seulement si une expression est **vraie**. En C, `0` est faux et toute autre valeur est vraie. On utilise `if`, `else if`, `else`, et `switch` quand on compare une variable à plusieurs valeurs fixes.
+
+## À retenir
+
+- Comparaison : `== != < > <= >=`. Logique : `&&` (et), `||` (ou), `!` (non).
+- `=` est l'**affectation**, `==` est le **test d'égalité**.
+- Dans un `switch`, chaque `case` finit par `break`, sinon l'exécution **continue** dans le `case` suivant.
+- Opérateur ternaire : `max = (a > b) ? a : b;`
+
+## Exemple
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    int note = 14;
+
+    if (note >= 16)      printf("Tres bien\n");
+    else if (note >= 14) printf("Bien\n");
+    else if (note >= 10) printf("Passable\n");
+    else                 printf("Ajourne\n");
+
+    int jour = 3;
+    switch (jour) {
+        case 1:  printf("Lundi\n");    break;
+        case 2:  printf("Mardi\n");    break;
+        case 3:  printf("Mercredi\n"); break;
+        default: printf("Autre\n");
+    }
+    return 0;
+}
+```
+
+### Résultat
+
+```text
+Bien
+Mercredi
+```
+
+## Trace d'exécution
+
+`note = 14` :
+
+<div class="trace" dir="ltr">
+
+| Test | Result | Action |
+|---|---|---|
+| `14 >= 16` | false | next |
+| `14 >= 14` | true | prints "Bien", skips the rest |
+
+</div>
+
+## Astuces
+
+<Callout type="tip">
+
+- **Astuce :** pour tester un intervalle, on ne peut pas écrire `0 < x < 10`. Écrivez `x > 0 && x < 10`.
+- Ordonnez les `else if` du plus restrictif au moins restrictif.
+
+</Callout>
+
+<Callout type="trap">
+
+- **Piège :** `if (x = 0)` **affecte** 0 à `x` et la condition est toujours fausse. Écrivez `if (x == 0)`.
+- **Piège :** oublier `break` dans un `switch` exécute aussi les cas suivants.
+
+</Callout>
+
+## Exercices
+
+<Exercise n="1" level="easy" type="write">
+
+<div slot="statement">
+
+Lire une année et dire si elle est bissextile (divisible par 4 et non par 100, ou divisible par 400).
+
+</div>
+
+<div slot="hint">
+
+Combinez `&&` et `||` avec des parenthèses.
+
+</div>
+
+<div slot="solution">
+
+```c
+#include <stdio.h>
+int main(void) {
+    int y;
+    scanf("%d", &y);
+    if ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0)
+        printf("Bissextile\n");
+    else
+        printf("Non bissextile\n");
+    return 0;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+1900 n'est pas bissextile (divisible par 100), 2000 l'est (divisible par 400).
+
+</div>
+
+</Exercise>
+
+<Exercise n="2" level="medium" type="predict">
+
+<div slot="statement">
+
+Qu'affiche ce code ?
+
+```c
+int x = 5;
+if (x = 0)
+    printf("A");
+else
+    printf("B");
+```
+
+</div>
+
+<div slot="hint">
+
+Quelle est la valeur de l'expression `x = 0` ?
+
+</div>
+
+<div slot="solution">
+
+**Solution :** `B`
+
+</div>
+
+<div slot="explanation">
+
+`x = 0` affecte 0 et vaut 0, donc faux, donc `else`.
+
+</div>
+
+</Exercise>
+
+<Exercise n="3" level="medium" type="bug">
+
+<div slot="statement">
+
+On veut afficher le nom du jour, mais pour `jour = 1` le programme affiche « Lundi Mardi ». Corrigez.
+
+```c
+switch (jour) {
+    case 1: printf("Lundi ");
+    case 2: printf("Mardi ");
+}
+```
+
+</div>
+
+<div slot="hint">
+
+Que fait l'instruction `break` ?
+
+</div>
+
+<div slot="solution">
+
+```c
+switch (jour) {
+    case 1: printf("Lundi ");  break;
+    case 2: printf("Mardi ");  break;
+}
+```
+
+</div>
+
+<div slot="explanation">
+
+Sans `break`, l'exécution « tombe » dans le `case` suivant (fall-through).
+
+</div>
+
+</Exercise>

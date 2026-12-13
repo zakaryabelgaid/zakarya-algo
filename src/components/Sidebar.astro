@@ -1,0 +1,77 @@
+---
+import type { CollectionEntry } from "astro:content";
+import type { Lang } from "../i18n/ui";
+import { useTranslations } from "../i18n/utils";
+import ProgressBar from "./ProgressBar.astro";
+
+interface Props {
+  lessons: CollectionEntry<"lessons">[];
+  lang: Lang;
+  currentSlug?: string;
+}
+
+const { lessons, lang, currentSlug } = Astro.props;
+const t = useTranslations(lang);
+
+const groups = [
+  {
+    key: "y1s1",
+    label: t("home.y1s1"),
+    items: lessons.filter((lesson) => lesson.data.year === 1 && lesson.data.semester === 1),
+  },
+  {
+    key: "y1s2",
+    label: t("home.y1s2"),
+    items: lessons.filter((lesson) => lesson.data.year === 1 && lesson.data.semester === 2),
+  },
+  {
+    key: "y2",
+    label: t("home.y2"),
+    items: lessons.filter((lesson) => lesson.data.year === 2),
+  },
+].filter((group) => group.items.length > 0);
+---
+
+<aside class="sidebar" id="lesson-sidebar" aria-label={t("lesson.sidebarTitle")} data-pagefind-ignore>
+  <div class="sidebar-head">
+    <span>{t("lesson.sidebarTitle")}</span>
+    <button class="icon-btn sidebar-close" type="button" data-sidebar-close aria-label={t("lesson.closeSidebar")}>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a class="sidebar-all" href={`/${lang}/#cours`}>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5h16M4 12h16M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      {t("lesson.allLessons")}
+    </a>
+
+    {groups.map((group) => (
+      <details class="sidebar-group" open={currentSlug ? group.items.some((item) => item.data.slug === currentSlug) : group.key === "y1s1"}>
+        <summary>
+          <span>{group.label}</span>
+          <span class="sidebar-count">{group.items.length}</span>
+        </summary>
+        <ul>
+          {group.items.map((lesson) => (
+            <li>
+              <a
+                class:list={["sidebar-link", { active: lesson.data.slug === currentSlug }]}
+                href={`/${lang}/lessons/${lesson.data.slug}/`}
+                aria-current={lesson.data.slug === currentSlug ? "page" : undefined}
+              >
+                <span class="sidebar-number">{String(lesson.data.order).padStart(2, "0")}</span>
+                <span class="sidebar-title">{lesson.data.title}</span>
+              </a>
+              <ProgressBar slug={lesson.data.slug} total={3} compact />
+            </li>
+          ))}
+        </ul>
+      </details>
+    ))}
+  </nav>
+</aside>

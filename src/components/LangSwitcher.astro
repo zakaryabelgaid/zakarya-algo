@@ -1,0 +1,35 @@
+---
+import { languageCodes, languages, type Lang } from "../i18n/ui";
+import { switchLangPath } from "../i18n/utils";
+
+interface Props {
+  lang: Lang;
+  label: string;
+}
+
+const { lang, label } = Astro.props;
+const all = Object.keys(languages) as Lang[];
+---
+
+<nav class="lang-switch-group" aria-label={label} data-pagefind-ignore>
+  {
+    all.map((code) =>
+      code === lang ? (
+        <span class="lang-current" aria-current="true" lang={code} title={languages[code]}>
+          {languageCodes[code]}
+        </span>
+      ) : (
+        <a
+          class="lang-switch"
+          href={switchLangPath(Astro.url.pathname, code)}
+          hreflang={code}
+          lang={code}
+          data-lang-switch={code}
+          title={languages[code]}
+        >
+          {languageCodes[code]}
+        </a>
+      ),
+    )
+  }
+</nav>
