@@ -1,15 +1,14 @@
 ---
-import Base from "../../layouts/Base.astro";
-import CodeBlock from "../../components/CodeBlock.astro";
-import { languages, type Lang } from "../../i18n/ui";
-import { getLangFromUrl, useTranslations } from "../../i18n/utils";
-
-export function getStaticPaths() {
-  return Object.keys(languages).map((lang) => ({ params: { lang } }));
-}
+import Base from "../layouts/Base.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import type { Lang } from "../i18n/ui";
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+import { getPublishedCheatSections } from "../lib/admin/cheatsheet";
+import { renderSimpleMarkdown } from "../lib/markdown/simple";
 
 const lang = getLangFromUrl(Astro.url) as Lang;
 const t = useTranslations(lang);
+const extraSections = await getPublishedCheatSections(lang);
 
 const cSyntax = String.raw`#include <stdio.h>
 #include <stdlib.h>
@@ -182,6 +181,13 @@ const copy = {
           </tbody>
         </table>
       </section>
+
+      {extraSections.map((section) => (
+        <section class="cheat-section">
+          <h2>{section.title}</h2>
+          <div class="simple-markdown" set:html={renderSimpleMarkdown(section.body)} />
+        </section>
+      ))}
     </div>
   </main>
 </Base>

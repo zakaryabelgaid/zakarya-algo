@@ -1,6 +1,7 @@
 ---
 import { site } from "../config/site";
 import { getLangFromUrl, useTranslations } from "../i18n/utils";
+import { publicSetting } from "../lib/public/settings";
 
 interface Props {
   variant?: "nav" | "floating";
@@ -9,6 +10,7 @@ interface Props {
 const { variant = "nav" } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const contactEmail = await publicSetting("contact_email", site.email);
 const label = t("ask.label");
 const aria = t("nav.askme");
 const accessibleName = `${label} · ${aria}`;
@@ -18,9 +20,9 @@ const accessibleName = `${label} · ${aria}`;
   variant === "nav" && (
     <a
       class="ask-btn btn btn-ghost"
-      href={`mailto:${site.email}`}
+      href={`mailto:${contactEmail}`}
       data-ask-me
-      data-email={site.email}
+      data-email={contactEmail}
       aria-label={accessibleName}
     >
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -42,9 +44,9 @@ const accessibleName = `${label} · ${aria}`;
   variant === "floating" && (
     <a
       class="ask-floating"
-      href={`mailto:${site.email}`}
+      href={`mailto:${contactEmail}`}
       data-ask-me
-      data-email={site.email}
+      data-email={contactEmail}
       aria-label={accessibleName}
       title={aria}
     >

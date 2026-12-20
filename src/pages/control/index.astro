@@ -1,0 +1,93 @@
+---
+import AdminAuth from "../../layouts/AdminAuth.astro";
+import { getAdminSession } from "../../lib/admin/session";
+import { tryGetAdminConfig } from "../../lib/admin/config";
+
+export const prerender = false;
+
+let session = null;
+try {
+  session = await getAdminSession(Astro.cookies);
+} catch {
+  // A missing/invalid configuration must still render the fail-closed login page.
+}
+if (session) return Astro.redirect("/control/dashboard/");
+
+const { config, error } = tryGetAdminConfig();
+const configError = Boolean(error) || Astro.url.searchParams.get("error") === "config";
+---
+
+<AdminAuth title="Private access">
+  <section class="auth-card" aria-labelledby="auth-title">
+    <div class="auth-brand">
+      <span class="auth-logo" aria-hidden="true">{"{ }"}</span>
+      <span>
+        <strong>Zakarya Algo</strong>
+        <span>Private control center</span>
+      </span>
+    </div>
+
+    <h1 id="auth-title">Owner access</h1>
+    <p class="auth-intro">Sign in to manage lessons, resources, analytics and publishing.</p>
+
+    {
+      configError && (
+        <div class="notice notice-warning" role="status">
+          The control center is not configured yet. Add the required ADMIN_* and database
+          environment variables in Vercel, then redeploy.
+        </div>
+      )
+    }
+
+    <form class="auth-form" method="post" action="/api/admin/login/" data-login-form>
+      <div class="field">
+        <label for="admin-username">Username</label>
+        <input
+          id="admin-username"
+          name="username"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          disabled={!config}
+        />
+      </div>
+
+      <div class="field">
+        <label for="admin-password">Password</label>
+        <div class="password-wrap">
+          <input
+            id="admin-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            disabled={!config}
+          />
+          <button
+            class="password-toggle"
+            type="button"
+            data-password-toggle
+            aria-label="Show password"
+            aria-pressed="false"
+            disabled={!config}
+          >
+            Show
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary auth-submit" type="submit" disabled={!config}>
+        <span class="btn-label">Enter control center</span>
+        <span class="spinner" data-spinner hidden aria-hidden="true"></span>
+      </button>
+
+      <p class="form-error" data-login-error role="alert" hidden></p>
+    </form>
+
+    <p class="auth-foot">
+      <a href="https://zakarya-algo.vercel.app/">← Return to the public website</a>
+    </p>
+  </section>
+</AdminAuth>

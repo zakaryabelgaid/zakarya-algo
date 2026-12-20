@@ -1,5 +1,11 @@
 ---
+export const prerender = true;
+
 import { site } from "../config/site";
+import { publicSetting } from "../lib/public/settings";
+
+const configuredDefault = await publicSetting("default_language", "fr");
+const defaultLanguage = ["fr", "ar", "en"].includes(configuredDefault) ? configuredDefault : "fr";
 ---
 
 <!doctype html>
@@ -80,7 +86,7 @@ import { site } from "../config/site";
       }
     </style>
   </head>
-  <body>
+  <body data-default-lang={defaultLanguage}>
     <main>
       <span class="mark" aria-hidden="true">{"{ }"}</span>
       <h1>{site.name}</h1>
@@ -96,6 +102,7 @@ import { site } from "../config/site";
         try {
           const saved = localStorage.getItem("bs:lang");
           const browser = (navigator.language || "").toLowerCase();
+          const fallback = document.body.dataset.defaultLang || "fr";
           const lang =
             saved === "ar" || saved === "fr" || saved === "en"
               ? saved
@@ -103,7 +110,7 @@ import { site } from "../config/site";
                 ? "ar"
                 : browser.startsWith("en")
                   ? "en"
-                  : "fr";
+                  : fallback;
           window.location.replace(`/${lang}/`);
         } catch {
           /* the two links remain usable without JavaScript */

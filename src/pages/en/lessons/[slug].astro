@@ -1,0 +1,17 @@
+---
+export const prerender = true;
+import { getCollection } from "astro:content";
+import LessonPage from "../../../templates/LessonPage.astro";
+import { getLangFromEntry } from "../../../i18n/utils";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("lessons");
+  return entries
+    .filter((entry) => getLangFromEntry(entry) === "en")
+    .map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+---
+
+<LessonPage entry={entry} />

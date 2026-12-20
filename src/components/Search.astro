@@ -108,6 +108,11 @@ const t = useTranslations(lang);
           const found = await pagefind.search(query);
           const data = await Promise.all(found.results.slice(0, 6).map((result) => result.data()));
           results.replaceChildren();
+          document.dispatchEvent(
+            new CustomEvent("za:analytics", {
+              detail: { type: "search", query, resultCount: found.results.length },
+            }),
+          );
           if (data.length === 0) {
             status.hidden = false;
             status.textContent = search.dataset.noResults ?? "No results.";

@@ -12,6 +12,7 @@ import "../styles/global.css";
 import { site } from "../config/site";
 import { getLangFromUrl, switchLangPath, useTranslations } from "../i18n/utils";
 import { languages, type Lang } from "../i18n/ui";
+import { publicSetting } from "../lib/public/settings";
 import Navbar from "../components/Navbar.astro";
 import Footer from "../components/Footer.astro";
 import AskMe from "../components/AskMe.astro";
@@ -36,6 +37,7 @@ const alternatePath = (code: Lang) => new URL(switchLangPath(Astro.url.pathname,
 const defaultAlternate = alternatePath("fr");
 const ogImage = new URL(site.ogImage, site.url).href;
 const ogLocale = lang === "ar" ? "ar_DZ" : lang === "en" ? "en_US" : "fr_FR";
+const announcement = await publicSetting(`announcement_${lang}`, "");
 ---
 
 <!doctype html>
@@ -90,10 +92,21 @@ const ogLocale = lang === "ar" ? "ar_DZ" : lang === "en" ? "en_US" : "fr_FR";
   </head>
   <body data-lesson-title={lessonTitle} data-lesson-slug={lessonSlug}>
     <a class="skip-link" href="#main">{t("a11y.skip")}</a>
+    {
+      announcement && (
+        <div class="announcement" role="status" data-pagefind-ignore>
+          <div class="container">{announcement}</div>
+        </div>
+      )
+    }
     <Navbar />
     <slot />
     <Footer />
     <AskMe variant="floating" />
+
+    <script>
+      import "../scripts/analytics.ts";
+    </script>
 
     <script>
       /* ---------- progress ---------- */
@@ -221,6 +234,21 @@ const ogLocale = lang === "ar" ? "ar_DZ" : lang === "en" ? "en_US" : "fr_FR";
         head.append(badge, button);
         pre.replaceWith(wrapper);
         wrapper.append(head, pre);
+      });
+
+      /* ---------- discreet owner entry ---------- */
+      const isTypingTarget = (target: EventTarget | null) => {
+        if (!(target instanceof HTMLElement)) return false;
+        return (
+          target.isContentEditable ||
+          target.matches('input, textarea, select, [contenteditable="true"]')
+        );
+      };
+      document.addEventListener("keydown", (event) => {
+        if (!event.altKey || !event.shiftKey || event.key.toLowerCase() !== "z") return;
+        if (isTypingTarget(event.target)) return;
+        event.preventDefault();
+        window.location.href = "/control/";
       });
 
       /* ---------- language choice ---------- */

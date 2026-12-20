@@ -6,12 +6,16 @@ A free static revision website for C algorithms, in **French (default)**, **Arab
 
 ## Stack
 
-- [Astro 5](https://astro.build/) (static output) with MDX content collections
+- [Astro 5](https://astro.build/) with `@astrojs/vercel`; public pages are prerendered and the private admin runs on demand
+- MDX content collections, plus database-backed admin overrides materialized before the build
 - Plain CSS with logical properties (one stylesheet for LTR and RTL)
 - Shiki code highlighting (light + dark themes; code stays LTR on Arabic pages)
 - [Pagefind](https://pagefind.app/) static search
 - Self-hosted fonts via `@fontsource`: Inter, Noto Sans Arabic, JetBrains Mono
+- Private control center with Argon2id authentication, server-side sessions, CSRF protection, libSQL persistence and privacy-first analytics
 - Deployable on GitHub + Vercel
+
+See [docs/ADMIN.md](docs/ADMIN.md) for the control-center architecture, security model, setup and known limitations.
 
 ## Requirements
 
@@ -27,6 +31,18 @@ npm run dev
 
 Astro prints the local URL (usually <http://localhost:4321>). The root URL redirects to `/fr/`, `/ar/` or `/en/` depending on the browser language (or the last language chosen).
 
+To run the private control center locally:
+
+```bash
+copy .env.example .env.local
+npm run db:migrate
+npm run db:seed
+npm run admin:hash   # paste the hash into ADMIN_PASSWORD_HASH
+npm run dev
+```
+
+Open `/control/` (or press **Alt + Shift + Z** on a public page). Fill the admin variables in `.env.local` first; never commit that file.
+
 > Search only works after a production build, because Pagefind creates its index during `npm run build`.
 
 ## Scripts
@@ -34,8 +50,13 @@ Astro prints the local URL (usually <http://localhost:4321>). The root URL redir
 | Command | What it does |
 |---|---|
 | `npm run dev` | Start the Astro dev server |
-| `npm run build` | Build the static site with Astro, then index it with Pagefind |
+| `npm run build` | Materialize published content, build with Astro, then index `.vercel/output/static` with Pagefind |
 | `npm run preview` | Preview the built site |
+| `npm run db:migrate` | Apply SQL migrations |
+| `npm run db:seed` | Import the existing lessons and translations |
+| `npm run admin:hash` | Generate an Argon2id admin password hash locally |
+| `npm test` | Unit tests |
+| `npm run test:admin` | End-to-end admin auth/session/CSRF smoke test |
 
 ## Project structure
 
@@ -45,29 +66,38 @@ zakarya-algo/
 ├─ package.json
 ├─ vercel.json
 ├─ README.md
+├─ .env.example
+├─ db/migrations/                  # admin database schema
+├─ docs/ADMIN.md                   # control-center guide
+├─ scripts/                        # build, migrations, seed, password hash
 ├─ public/
 │  ├─ favicon.svg
-│  └─ og-image.png
+│  ├─ og-image.png
+│  └─ robots.txt
 └─ src/
    ├─ config/site.ts              # site name, teacher email, GitHub URL
    ├─ i18n/
-   │  ├─ ui.ts                    # all UI strings, French + Arabic
-   │  └─ utils.ts                 # language detection, translations, localized paths
-   ├─ content.config.ts           # lessons collection schema (Astro 5 Content Layer)
+   │  ├─ ui.ts                    # UI strings: FR, AR, EN
+   │  └─ utils.ts                 # language detection and localized paths
+   ├─ content.config.ts           # lessons collection schema
    ├─ content/lessons/
-   │  ├─ fr/01-variables.mdx ... 14-complexite.mdx
-   │  ├─ ar/01-variables.mdx ... 14-complexite.mdx
-   │  └─ en/01-variables.mdx ... 14-complexite.mdx
+   │  ├─ fr/ ... ar/ ... en/ ...
    ├─ components/
-   ├─ layouts/
+   ├─ layouts/                    # public + AdminLayout / AdminAuth
+   ├─ lib/
+   │  ├─ admin/                   # auth, sessions, CSRF, CRUD services
+   │  ├─ analytics/               # collection, sanitizers, queries
+   │  ├─ db/client.ts             # libSQL connection
+   │  └─ markdown/simple.ts       # safe Markdown for admin content
+   ├─ middleware.ts               # protects /control/*
    ├─ pages/
-   │  ├─ index.astro              # language redirect + two plain links
-   │  └─ [lang]/
-   │     ├─ index.astro
-   │     ├─ lessons/[slug].astro
-   │     ├─ tips.astro
-   │     └─ cheatsheet.astro
-   └─ styles/global.css
+   │  ├─ index.astro              # language redirect + plain links
+   │  ├─ fr/ ar/ en/              # thin locale routes
+   │  ├─ control/                 # private admin UI
+   │  └─ api/                     # admin + public analytics endpoints
+   ├─ scripts/                    # browser-side admin/analytics scripts
+   ├─ styles/                     # global.css + admin.css
+   └─ templates/                  # shared public page templates
 ```
 
 ## Deploy to GitHub + Vercel
@@ -84,14 +114,15 @@ zakarya-algo/
    ```
 
 2. Go to [vercel.com](https://vercel.com), click **Add New → Project**, and import the GitHub repository.
-3. Vercel detects the **Astro** preset automatically. Keep:
+3. Vercel detects the **Astro** preset. Keep the preset defaults and use:
    - **Build command:** `npm run build`
-   - **Output directory:** `dist`
    - **Install command:** `npm install`
-4. Click **Deploy**. Every `git push` to the connected branch redeploys the site automatically.
-5. Optional: add a custom domain in **Project Settings → Domains**.
+   - The `@astrojs/vercel` adapter writes the deployment to `.vercel/output`.
+4. Add the production environment variables from `.env.example` (database and admin secrets) in **Project Settings → Environment Variables**. See [docs/ADMIN.md](docs/ADMIN.md).
+5. Click **Deploy**. Every `git push` to the connected branch redeploys automatically.
+6. Optional: add a custom domain in **Project Settings → Domains**.
 
-The included `vercel.json` enables clean URLs, trailing slashes, security headers and long-term caching for Astro assets.
+The included `vercel.json` enables clean URLs, trailing slashes, `/_control` rewrites, security headers and long-term caching for Astro assets.
 
 The configured public URL is `https://zakarya-algo.vercel.app` and the GitHub repository is
 `https://github.com/zakaryabelgaid/zakarya-algo`. The Vercel project is named `zakarya-algo`.
@@ -165,10 +196,12 @@ The email is used by the **Ask me** button (navbar and floating button) and the 
 
 ## Search
 
-`npm run build` runs:
+`npm run build` runs `scripts/build.mjs`:
 
-```bash
-astro build && pagefind --site dist
+```text
+materialize published admin overrides
+→ astro build
+→ pagefind --site .vercel/output/static
 ```
 
 Pagefind indexes only the main lesson/page content (marked with `data-pagefind-body`) and ignores the navbar, sidebar and footer. Search works in French, Arabic and English because the site declares the page language on `<html lang>`.
@@ -188,6 +221,12 @@ Other storage keys:
 - `bs:theme` — light/dark theme
 - `bs:lang` — last chosen language (`fr`, `ar` or `en`)
 
+## Private control center
+
+The owner-only admin is available at `/control/` or through the hidden **Alt + Shift + Z** shortcut. It includes authentication, analytics, lesson/resource/tip/cheat-sheet management, version history and activity logging.
+
+Full setup, security notes and current limitations: **[docs/ADMIN.md](docs/ADMIN.md)**.
+
 ## License / credits
 
-Content and code for the students of the C algorithms course. Fait avec ❤ pour mes étudiants.
+Content and code for the students of the C algorithms course.

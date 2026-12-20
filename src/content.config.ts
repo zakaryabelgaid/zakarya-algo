@@ -4,8 +4,8 @@ import { glob } from "astro/loaders";
 const lessons = defineCollection({
   loader: glob({
     pattern: "**/*.{md,mdx}",
-    base: "./src/content/lessons",
-    // Keep the language folder in the ID: both languages share the same slug.
+    base: process.env.BS_CONTENT_DIR ?? "./src/content/lessons",
+    // Keep the language folder in the ID: all languages share the same slug.
     generateId: ({ entry }) => entry.replace(/\.(md|mdx)$/, ""),
   }),
   schema: z.object({

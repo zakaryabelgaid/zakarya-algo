@@ -1,0 +1,65 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getDb } from "../../lib/db/client";
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const q = (params.get("q") ?? "").trim().toLowerCase();
+const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
+const perPage = 30;
+
+const rows = await getDb()
+  .execute("SELECT * FROM activity_log ORDER BY created_at DESC LIMIT 1000")
+  .then((result) => result.rows)
+  .catch(() => []);
+const filtered = q
+  ? rows.filter((row) => `${row.action} ${row.entity_type ?? ""} ${row.details ?? ""}`.toLowerCase().includes(q))
+  : rows;
+const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+const currentPage = Math.min(page, totalPages);
+const visible = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
+const dateTime = (value: unknown) =>
+  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(Number(value)));
+---
+
+<AdminLayout title="Activity Log" description="Administrative changes, logins and content operations.">
+  <div class="page-head">
+    <div><h1>Activity Log</h1><p>Append-only record of administrative actions. Passwords and tokens are never stored.</p></div>
+  </div>
+
+  <form class="filter-bar" method="get">
+    <input class="grow" type="search" name="q" value={params.get("q") ?? ""} placeholder="Filter action or entity…" aria-label="Filter activity" />
+    <button class="btn btn-small btn-secondary" type="submit">Filter</button>
+    {q && <a class="btn btn-small btn-ghost" href="/control/activity/">Clear</a>}
+  </form>
+
+  <section class="card">
+    <div class="card-head"><h2>Recent activity</h2><span class="badge">{filtered.length}</span></div>
+    {visible.length ? (
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Action</th><th>Entity</th><th>Details</th><th>Actor</th></tr></thead>
+          <tbody>
+            {visible.map((row) => (
+              <tr>
+                <td>{dateTime(row.created_at)}</td>
+                <td><span class="badge badge-info">{String(row.action).replaceAll(".", " · ")}</span></td>
+                <td>{row.entity_type ? `${row.entity_type}${row.entity_id ? ` · ${String(row.entity_id).slice(0, 8)}…` : ""}` : "—"}</td>
+                <td><span class="help-text">{row.details ? String(row.details).slice(0, 120) : "—"}</span></td>
+                <td>{String(row.actor)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <div class="empty-state"><strong>No activity yet.</strong>Administrative actions will appear here.</div>}
+    <div class="pagination">
+      <span>Page {currentPage} / {totalPages}</span>
+      <span style="display:flex;gap:.3rem">
+        {currentPage > 1 && <a class="btn btn-small btn-secondary" href={`/control/activity/?page=${currentPage - 1}${q ? `&q=${encodeURIComponent(q)}` : ""}`}>← Previous</a>}
+        {currentPage < totalPages && <a class="btn btn-small btn-secondary" href={`/control/activity/?page=${currentPage + 1}${q ? `&q=${encodeURIComponent(q)}` : ""}`}>Next →</a>}
+      </span>
+    </div>
+  </section>
+</AdminLayout>

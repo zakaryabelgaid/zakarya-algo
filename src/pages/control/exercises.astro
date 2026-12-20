@@ -1,0 +1,101 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { listLessons } from "../../lib/admin/lessons";
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const langFilter = params.get("lang") ?? "";
+const levelFilter = params.get("level") ?? "";
+const typeFilter = params.get("type") ?? "";
+const lessons = await listLessons();
+
+const exerciseRows = lessons.flatMap((lesson) =>
+  Object.entries(lesson.translations).flatMap(([lang, translation]) => {
+    const rows = [];
+    const re = /<Exercise\s+([^>]*)>/g;
+    let match;
+    while ((match = re.exec(translation.body))) {
+      const attrs = match[1];
+      rows.push({
+        lesson,
+        lang,
+        n: attrs.match(/n="([^"]+)"/)?.[1] ?? "?",
+        level: attrs.match(/level="([^"]+)"/)?.[1] ?? "?",
+        type: attrs.match(/type="([^"]+)"/)?.[1] ?? "?",
+      });
+    }
+    return rows;
+  }),
+);
+
+const filtered = exerciseRows.filter((row) => {
+  if (langFilter && row.lang !== langFilter) return false;
+  if (levelFilter && row.level !== levelFilter) return false;
+  if (typeFilter && row.type !== typeFilter) return false;
+  return true;
+});
+
+const counts = {
+  total: exerciseRows.length,
+  easy: exerciseRows.filter((row) => row.level === "easy").length,
+  medium: exerciseRows.filter((row) => row.level === "medium").length,
+  hard: exerciseRows.filter((row) => row.level === "hard").length,
+};
+---
+
+<AdminLayout title="Exercises" description="Index of exercises embedded in the lesson content.">
+  <div class="page-head">
+    <div>
+      <h1>Exercises</h1>
+      <p>Exercises are stored inside each lesson's MDX so the public Exercise component keeps its hints, solutions and progress behavior. Use this index to find them, then edit the owning lesson.</p>
+    </div>
+  </div>
+
+  <div class="metric-grid">
+    <article class="metric-card"><div class="metric-label">Total</div><div class="metric-value">{counts.total}</div><div class="metric-note">Across 3 languages</div></article>
+    <article class="metric-card"><div class="metric-label">Easy</div><div class="metric-value">{counts.easy}</div><div class="metric-note">Level</div></article>
+    <article class="metric-card"><div class="metric-label">Medium</div><div class="metric-value">{counts.medium}</div><div class="metric-note">Level</div></article>
+    <article class="metric-card"><div class="metric-label">Hard</div><div class="metric-value">{counts.hard}</div><div class="metric-note">Level</div></article>
+  </div>
+
+  <form class="filter-bar" method="get">
+    <select name="lang" aria-label="Language">
+      <option value="">All languages</option>
+      {["fr", "ar", "en"].map((lang) => <option value={lang} selected={langFilter === lang}>{lang.toUpperCase()}</option>)}
+    </select>
+    <select name="level" aria-label="Level">
+      <option value="">All levels</option>
+      {["easy", "medium", "hard"].map((level) => <option value={level} selected={levelFilter === level}>{level}</option>)}
+    </select>
+    <select name="type" aria-label="Type">
+      <option value="">All types</option>
+      {["write", "predict", "bug"].map((type) => <option value={type} selected={typeFilter === type}>{type}</option>)}
+    </select>
+    <button class="btn btn-small btn-secondary" type="submit">Filter</button>
+    {(langFilter || levelFilter || typeFilter) && <a class="btn btn-small btn-ghost" href="/control/exercises/">Clear</a>}
+  </form>
+
+  <section class="card">
+    <div class="card-head"><h2>Exercise index</h2><span class="badge">{filtered.length}</span></div>
+    {filtered.length ? (
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Lesson</th><th>Lang</th><th>#</th><th>Level</th><th>Type</th><th></th></tr></thead>
+          <tbody>
+            {filtered.map((row) => (
+              <tr>
+                <td><span class="cell-title">{row.lesson.translations.fr?.title || row.lesson.slug}</span><span class="cell-sub">{row.lesson.slug}</span></td>
+                <td><span class="badge">{row.lang.toUpperCase()}</span></td>
+                <td>{row.n}</td>
+                <td><span class:list={["badge", row.level === "easy" ? "badge-success" : row.level === "medium" ? "badge-warning" : "badge-danger"]}>{row.level}</span></td>
+                <td><span class="badge badge-info">{row.type}</span></td>
+                <td class="table-actions"><a class="btn btn-small btn-secondary" href={`/control/lessons/${row.lesson.slug}/`}>Edit lesson</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <div class="empty-state"><strong>No exercises match.</strong>Change the filters or add exercises in a lesson.</div>}
+  </section>
+</AdminLayout>

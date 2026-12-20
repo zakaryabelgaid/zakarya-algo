@@ -1,0 +1,111 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getResource, listResources } from "../../lib/admin/resources";
+
+export const prerender = false;
+
+const editId = Astro.url.searchParams.get("edit");
+const resources = await listResources();
+const editing = editId ? await getResource(editId) : null;
+---
+
+<AdminLayout title="Resources" description="External educational resources shown on the public website.">
+  <div class="page-head">
+    <div>
+      <h1>Resources</h1>
+      <p>Manage the external links displayed on the home page. Changes appear after the next public deployment.</p>
+    </div>
+    {editing && <a class="btn btn-secondary" href="/control/resources/">Cancel edit</a>}
+  </div>
+
+  <section class="card" style="margin-block-end:1rem">
+    <div class="card-head"><h2>{editing ? "Edit resource" : "Add resource"}</h2></div>
+    <div class="card-body">
+      <form data-api-form data-api-endpoint="/api/admin/content/" data-reload>
+        <input type="hidden" name="entity" value="resource" />
+        <input type="hidden" name="action" value="save" />
+        {editing && <input type="hidden" name="id" value={editing.id} />}
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="resource-url">URL</label>
+            <input id="resource-url" name="url" type="url" value={editing?.url ?? ""} placeholder="https://…" required />
+          </div>
+          <div class="field">
+            <label for="resource-title-fr">Title · FR</label>
+            <input id="resource-title-fr" name="titleFr" value={editing?.titleFr ?? ""} required />
+          </div>
+          <div class="field">
+            <label for="resource-title-ar">Title · AR</label>
+            <input id="resource-title-ar" name="titleAr" value={editing?.titleAr ?? ""} dir="rtl" required />
+          </div>
+          <div class="field">
+            <label for="resource-title-en">Title · EN</label>
+            <input id="resource-title-en" name="titleEn" value={editing?.titleEn ?? ""} required />
+          </div>
+          <div class="field span-full">
+            <label for="resource-desc-fr">Description · FR</label>
+            <textarea id="resource-desc-fr" name="descriptionFr" maxlength="500">{editing?.descriptionFr ?? ""}</textarea>
+          </div>
+          <div class="field span-full">
+            <label for="resource-desc-ar">Description · AR</label>
+            <textarea id="resource-desc-ar" name="descriptionAr" maxlength="500" dir="rtl">{editing?.descriptionAr ?? ""}</textarea>
+          </div>
+          <div class="field span-full">
+            <label for="resource-desc-en">Description · EN</label>
+            <textarea id="resource-desc-en" name="descriptionEn" maxlength="500">{editing?.descriptionEn ?? ""}</textarea>
+          </div>
+          <div class="field">
+            <label for="resource-attribution">Attribution</label>
+            <input id="resource-attribution" name="attribution" value={editing?.attribution ?? ""} placeholder="Mr Messabihi" />
+          </div>
+          <div class="field">
+            <label for="resource-position">Display order</label>
+            <input id="resource-position" name="position" type="number" min="0" max="999" value={editing?.position ?? resources.length} />
+          </div>
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:.45rem">
+              <input type="checkbox" name="active" checked={editing ? editing.active : true} /> Active on the public site
+            </label>
+          </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save resource</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>All resources</h2><span class="badge">{resources.length}</span></div>
+    {resources.length ? (
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Title</th><th>URL</th><th>Active</th><th>Order</th><th>Updated</th><th></th></tr></thead>
+          <tbody>
+            {resources.map((resource) => (
+              <tr>
+                <td>
+                  <span class="cell-title">{resource.titleFr}</span>
+                  <span class="cell-sub">{resource.titleAr} · {resource.titleEn}</span>
+                </td>
+                <td><a href={resource.url} target="_blank" rel="noopener noreferrer">{new URL(resource.url).hostname} ↗</a></td>
+                <td><span class:list={["badge", resource.active ? "badge-success" : "badge"]}>{resource.active ? "active" : "hidden"}</span></td>
+                <td>{resource.position}</td>
+                <td>{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(resource.updatedAt))}</td>
+                <td>
+                  <div class="table-actions">
+                    <a class="btn btn-small btn-secondary" href={`/control/resources/?edit=${resource.id}`}>Edit</a>
+                    <form data-api-form data-api-endpoint="/api/admin/content/" data-reload data-confirm="Delete this resource permanently?">
+                      <input type="hidden" name="entity" value="resource" />
+                      <input type="hidden" name="action" value="delete" />
+                      <input type="hidden" name="id" value={resource.id} />
+                      <button class="btn btn-small btn-danger" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <div class="empty-state"><strong>No resources yet.</strong>Add the first external resource above.</div>}
+  </section>
+</AdminLayout>

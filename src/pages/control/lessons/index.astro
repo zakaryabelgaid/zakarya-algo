@@ -1,0 +1,198 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { listLessons } from "../../../lib/admin/lessons";
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const query = (params.get("q") ?? "").trim().toLowerCase();
+const year = params.get("year") ?? "";
+const statusFilter = params.get("status") ?? "";
+const showArchived = params.get("archived") === "1";
+const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
+const perPage = 10;
+
+const all = await listLessons({ includeDeleted: showArchived });
+const filtered = all.filter((lesson) => {
+  const haystack = [lesson.slug, ...Object.values(lesson.translations).map((item) => item.title)]
+    .join(" ")
+    .toLowerCase();
+  if (query && !haystack.includes(query)) return false;
+  if (year && String(lesson.year) !== year) return false;
+  if (statusFilter && lesson.status !== statusFilter) return false;
+  return true;
+});
+const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+const currentPage = Math.min(page, totalPages);
+const rows = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
+
+const pageHref = (nextPage: number) => {
+  const next = new URLSearchParams(params);
+  next.set("page", String(nextPage));
+  return `/control/lessons/?${next.toString()}`;
+};
+const date = (value: number) => new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(value));
+const langBadge = (lesson: (typeof all)[number], lang: "fr" | "ar" | "en") => {
+  const translation = lesson.translations[lang];
+  if (!translation) return { label: lang.toUpperCase(), className: "badge" };
+  if (translation.status === "published") return { label: lang.toUpperCase(), className: "badge badge-success" };
+  return { label: lang.toUpperCase(), className: "badge badge-warning" };
+};
+---
+
+<AdminLayout title="Lessons" description="Create, edit, translate, publish and archive lessons.">
+  <div class="page-head">
+    <div>
+      <h1>Lessons</h1>
+      <p>Each lesson has independent FR, AR and EN translations. Publishing writes a content version and can trigger a public rebuild.</p>
+    </div>
+    <div class="page-head-actions">
+      <a class="btn btn-secondary" href="/control/exercises/">Exercise index</a>
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get">
+    <input class="grow" type="search" name="q" value={params.get("q") ?? ""} placeholder="Search title or slug…" aria-label="Search lessons" />
+    <select name="year" aria-label="Year">
+      <option value="">All years</option>
+      <option value="1" selected={year === "1"}>Year 1</option>
+      <option value="2" selected={year === "2"}>Year 2</option>
+    </select>
+    <select name="status" aria-label="Status">
+      <option value="">All statuses</option>
+      {["published", "draft", "archived"].map((status) => (
+        <option value={status} selected={statusFilter === status}>{status}</option>
+      ))}
+    </select>
+    <label class="help-text" style="display:flex;align-items:center;gap:.35rem">
+      <input type="checkbox" name="archived" value="1" checked={showArchived} /> Include archived
+    </label>
+    <button class="btn btn-small btn-secondary" type="submit">Filter</button>
+    {(query || year || statusFilter || showArchived) && <a class="btn btn-small btn-ghost" href="/control/lessons/">Clear</a>}
+  </form>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>All lessons</h2>
+        <p>{filtered.length} result{filtered.length === 1 ? "" : "s"} · page {currentPage} / {totalPages}</p>
+      </div>
+    </div>
+
+    {rows.length ? (
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Lesson</th>
+              <th>Group</th>
+              <th>Lang</th>
+              <th>Status</th>
+              <th>Updated</th>
+              <th><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((lesson) => (
+              <tr>
+                <td>
+                  <span class="cell-title">{lesson.translations.fr?.title || lesson.translations.en?.title || lesson.slug}</span>
+                  <span class="cell-sub"><code>{lesson.slug}</code> · #{lesson.orderIndex}</span>
+                </td>
+                <td>Y{lesson.year}{lesson.semester ? ` · S${lesson.semester}` : ""}</td>
+                <td>
+                  <span style="display:flex;gap:.15rem">
+                    {(["fr", "ar", "en"] as const).map((lang) => {
+                      const badge = langBadge(lesson, lang);
+                      return <span class={badge.className}>{badge.label}</span>;
+                    })}
+                  </span>
+                </td>
+                <td>
+                  <span class:list={["badge", lesson.status === "published" ? "badge-success" : lesson.status === "archived" ? "badge-danger" : "badge-warning"]}>
+                    {lesson.status}
+                  </span>
+                  {lesson.deletedAt && <span class="cell-sub">archived {date(lesson.deletedAt)}</span>}
+                </td>
+                <td>{date(lesson.updatedAt)}</td>
+                <td>
+                  <div class="table-actions">
+                    <a class="btn btn-small btn-secondary" href={`/control/lessons/${lesson.slug}/`}>Edit</a>
+                    <form data-api-form data-api-endpoint="/api/admin/content/">
+                      <input type="hidden" name="entity" value="lesson" />
+                      <input type="hidden" name="action" value="duplicate" />
+                      <input type="hidden" name="lessonId" value={lesson.id} />
+                      <button class="btn btn-small btn-ghost" type="submit">Duplicate</button>
+                    </form>
+                    {lesson.deletedAt ? (
+                      <form data-api-form data-api-endpoint="/api/admin/content/" data-reload>
+                        <input type="hidden" name="entity" value="lesson" />
+                        <input type="hidden" name="action" value="restore" />
+                        <input type="hidden" name="lessonId" value={lesson.id} />
+                        <button class="btn btn-small btn-ghost" type="submit">Restore</button>
+                      </form>
+                    ) : (
+                      <form data-api-form data-api-endpoint="/api/admin/content/">
+                        <input type="hidden" name="entity" value="lesson" />
+                        <input type="hidden" name="action" value="archive" />
+                        <input type="hidden" name="lessonId" value={lesson.id} />
+                        <button class="btn btn-small btn-danger" type="submit">Archive</button>
+                      </form>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <div class="empty-state"><strong>No lessons match.</strong>Change the filters or create a new lesson below.</div>
+    )}
+
+    <div class="pagination">
+      <span>Showing {rows.length} of {filtered.length}</span>
+      <span style="display:flex;gap:.3rem">
+        {currentPage > 1 && <a class="btn btn-small btn-secondary" href={pageHref(currentPage - 1)}>← Previous</a>}
+        {currentPage < totalPages && <a class="btn btn-small btn-secondary" href={pageHref(currentPage + 1)}>Next →</a>}
+      </span>
+    </div>
+  </section>
+
+  <details class="card" style="margin-block-start:1rem">
+    <summary class="card-head" style="cursor:pointer;list-style:none">
+      <div><h2 style="margin:0">Create a lesson</h2><p>Starts as a draft with empty translations.</p></div>
+      <span class="badge badge-info">new</span>
+    </summary>
+    <div class="card-body">
+      <form data-api-form data-api-endpoint="/api/admin/content/">
+        <input type="hidden" name="entity" value="lesson" />
+        <input type="hidden" name="action" value="create" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="new-slug">Slug</label>
+            <input id="new-slug" name="slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="ex: files" required />
+            <p class="field-hint">Lowercase letters, digits and hyphens.</p>
+          </div>
+          <div class="field">
+            <label for="new-year">Year</label>
+            <select id="new-year" name="year"><option value="1">Year 1</option><option value="2">Year 2</option></select>
+          </div>
+          <div class="field">
+            <label for="new-semester">Semester</label>
+            <select id="new-semester" name="semester"><option value="">Year 2 / none</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select>
+          </div>
+          <div class="field">
+            <label for="new-order">Order</label>
+            <input id="new-order" name="orderIndex" type="number" min="1" max="999" value="15" required />
+          </div>
+          <div class="field">
+            <label for="new-minutes">Minutes</label>
+            <input id="new-minutes" name="minutes" type="number" min="1" max="600" value="20" required />
+          </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Create draft</button></div>
+      </form>
+    </div>
+  </details>
+</AdminLayout>

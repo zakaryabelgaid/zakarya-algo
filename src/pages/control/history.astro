@@ -1,0 +1,65 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getDb } from "../../lib/db/client";
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const entity = params.get("entity") ?? "";
+const rows = await getDb()
+  .execute("SELECT * FROM content_versions ORDER BY created_at DESC LIMIT 300")
+  .then((result) => result.rows)
+  .catch(() => []);
+const filtered = entity ? rows.filter((row) => row.entity_type === entity) : rows;
+const dateTime = (value: unknown) =>
+  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(Number(value)));
+---
+
+<AdminLayout title="Content History" description="Snapshots of content changes with restore support.">
+  <div class="page-head">
+    <div><h1>Content History</h1><p>Every lesson, resource and setting mutation stores a recoverable snapshot. Restoring also snapshots the current state first.</p></div>
+  </div>
+
+  <form class="filter-bar" method="get">
+    <select name="entity" aria-label="Entity type">
+      <option value="">All entities</option>
+      {["lesson", "resource", "setting"].map((item) => <option value={item} selected={entity === item}>{item}</option>)}
+    </select>
+    <button class="btn btn-small btn-secondary" type="submit">Filter</button>
+    {entity && <a class="btn btn-small btn-ghost" href="/control/history/">Clear</a>}
+  </form>
+
+  <section class="card">
+    <div class="card-head"><h2>Snapshots</h2><span class="badge">{filtered.length}</span></div>
+    {filtered.length ? (
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Entity</th><th>Language</th><th>Operation</th><th>Actor</th><th></th></tr></thead>
+          <tbody>
+            {filtered.map((row) => (
+              <tr>
+                <td>{dateTime(row.created_at)}</td>
+                <td><span class="cell-title">{row.entity_type}</span><span class="cell-sub">{String(row.entity_id).slice(0, 18)}…</span></td>
+                <td>{row.lang ? String(row.lang).toUpperCase() : "all"}</td>
+                <td>{String(row.operation).replaceAll("_", " ")}</td>
+                <td>{String(row.actor)}</td>
+                <td class="table-actions">
+                  {["lesson", "resource", "setting"].includes(String(row.entity_type)) ? (
+                    <form data-api-form data-api-endpoint="/api/admin/content/" data-confirm="Restore this snapshot? The current content is saved as a new version first.">
+                      <input type="hidden" name="entity" value="version" />
+                      <input type="hidden" name="action" value="restore" />
+                      <input type="hidden" name="versionId" value={String(row.id)} />
+                      <button class="btn btn-small btn-ghost" type="submit">Restore</button>
+                    </form>
+                  ) : (
+                    <span class="help-text">view only</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <div class="empty-state"><strong>No versions yet.</strong>Snapshots are created when you save content.</div>}
+  </section>
+</AdminLayout>

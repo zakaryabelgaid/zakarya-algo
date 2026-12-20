@@ -1,0 +1,241 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { getLesson } from "../../../lib/admin/lessons";
+import { getDb } from "../../../lib/db/client";
+import { site } from "../../../config/site";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const lesson = await getLesson(slug);
+if (!lesson) return Astro.redirect("/control/lessons/");
+
+const langs = ["fr", "ar", "en"] as const;
+const versions = await getDb()
+  .execute({
+    sql: "SELECT id, operation, lang, created_at, actor FROM content_versions WHERE entity_type = 'lesson' AND entity_id = ? ORDER BY created_at DESC LIMIT 12",
+    args: [lesson.id],
+  })
+  .then((result) => result.rows)
+  .catch(() => []);
+
+const dateTime = (value: number) =>
+  new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+
+const parseExercises = (body: string) => {
+  const found = [];
+  const re = /<Exercise\s+([^>]*)>/g;
+  let match;
+  while ((match = re.exec(body))) {
+    const attrs = match[1];
+    const n = attrs.match(/n="([^"]+)"/)?.[1] ?? "?";
+    const level = attrs.match(/level="([^"]+)"/)?.[1] ?? "?";
+    const type = attrs.match(/type="([^"]+)"/)?.[1] ?? "?";
+    found.push({ n, level, type });
+  }
+  return found;
+};
+
+const publicBase = site.url;
+const currentTranslation = lesson.translations.fr ?? lesson.translations.en ?? lesson.translations.ar;
+---
+
+<AdminLayout title={currentTranslation?.title || lesson.slug} description={`Lesson editor · ${lesson.slug}`}>
+  <div class="page-head">
+    <div>
+      <p class="help-text" style="margin-block-end:.15rem"><a href="/control/lessons/">← Lessons</a></p>
+      <h1>{currentTranslation?.title || lesson.slug}</h1>
+      <p>
+        <code>{lesson.slug}</code> · Year {lesson.year}{lesson.semester ? ` · Semester ${lesson.semester}` : ""} · order #{lesson.orderIndex} · {lesson.minutes} min
+      </p>
+    </div>
+    <div class="page-head-actions">
+      <a class="btn btn-secondary" href={`${publicBase}/fr/lessons/${lesson.slug}/`} target="_blank" rel="noopener noreferrer">Open public page ↗</a>
+      <form data-api-form data-api-endpoint="/api/admin/content/" data-reload>
+        <input type="hidden" name="entity" value="lesson" />
+        <input type="hidden" name="action" value="status" />
+        <input type="hidden" name="lessonId" value={lesson.id} />
+        <input type="hidden" name="status" value={lesson.status === "published" ? "draft" : "published"} />
+        <button class="btn btn-primary" type="submit">{lesson.status === "published" ? "Unpublish lesson" : "Publish lesson"}</button>
+      </form>
+      <form data-api-form data-api-endpoint="/api/admin/content/" data-reload data-confirm={`Archive ${lesson.slug}? It will disappear from the next public build.`}>
+        <input type="hidden" name="entity" value="lesson" />
+        <input type="hidden" name="action" value="archive" />
+        <input type="hidden" name="lessonId" value={lesson.id} />
+        <button class="btn btn-danger" type="submit">Archive</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Lesson details</h2><p>Shared across all languages.</p></div>
+        <span class:list={["badge", lesson.status === "published" ? "badge-success" : lesson.status === "archived" ? "badge-danger" : "badge-warning"]}>{lesson.status}</span>
+      </div>
+      <div class="card-body">
+        <form data-api-form data-api-endpoint="/api/admin/content/" data-reload>
+          <input type="hidden" name="entity" value="lesson" />
+          <input type="hidden" name="action" value="meta.update" />
+          <input type="hidden" name="lessonId" value={lesson.id} />
+          <div class="form-grid">
+            <div class="field">
+              <label for="meta-year">Year</label>
+              <select id="meta-year" name="year">
+                <option value="1" selected={lesson.year === 1}>Year 1</option>
+                <option value="2" selected={lesson.year === 2}>Year 2</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="meta-semester">Semester</label>
+              <select id="meta-semester" name="semester">
+                <option value="" selected={lesson.semester === null}>Year 2 / none</option>
+                <option value="1" selected={lesson.semester === 1}>Semester 1</option>
+                <option value="2" selected={lesson.semester === 2}>Semester 2</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="meta-order">Display order</label>
+              <input id="meta-order" name="orderIndex" type="number" min="1" max="999" value={lesson.orderIndex} required />
+            </div>
+            <div class="field">
+              <label for="meta-minutes">Reading time (minutes)</label>
+              <input id="meta-minutes" name="minutes" type="number" min="1" max="600" value={lesson.minutes} required />
+            </div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Save details</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Translations</h2><p>Each language is edited and published independently.</p></div>
+        <div style="display:flex;gap:.25rem">
+          {langs.map((lang) => <span class:list={["badge", lesson.translations[lang]?.status === "published" ? "badge-success" : lesson.translations[lang] ? "badge-warning" : "badge"]}>{lang.toUpperCase()}</span>)}
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="lang-tabs" role="tablist" aria-label="Content language">
+          {langs.map((lang, index) => (
+            <button
+              class="lang-tab"
+              type="button"
+              role="tab"
+              id={`tab-${lang}`}
+              aria-controls={`panel-${lang}`}
+              aria-selected={index === 0 ? "true" : "false"}
+              tabindex={index === 0 ? 0 : -1}
+              data-lang-tab={lang}
+            >
+              {lang.toUpperCase()}
+              {!lesson.translations[lang] && " · missing"}
+            </button>
+          ))}
+        </div>
+
+        {langs.map((lang, index) => {
+          const translation = lesson.translations[lang];
+          const exercises = parseExercises(translation?.body ?? "");
+          return (
+            <div
+              class="lang-panel"
+              id={`panel-${lang}`}
+              role="tabpanel"
+              aria-labelledby={`tab-${lang}`}
+              data-lang-panel={lang}
+              hidden={index !== 0}
+              dir={lang === "ar" ? "rtl" : "ltr"}
+            >
+              <form data-api-form data-api-endpoint="/api/admin/content/">
+                <input type="hidden" name="entity" value="lesson" />
+                <input type="hidden" name="action" value="translation.update" />
+                <input type="hidden" name="lessonId" value={lesson.id} />
+                <input type="hidden" name="lang" value={lang} />
+                <div class="form-grid">
+                  <div class="field span-2">
+                    <label for={`${lang}-title`}>Title</label>
+                    <input id={`${lang}-title`} name="title" value={translation?.title ?? ""} maxlength="200" required />
+                  </div>
+                  <div class="field">
+                    <label for={`${lang}-status`}>Status</label>
+                    <select id={`${lang}-status`} name="status">
+                      {["draft", "published", "archived"].map((status) => (
+                        <option value={status} selected={(translation?.status ?? "draft") === status}>{status}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div class="field span-full">
+                    <label for={`${lang}-description`}>SEO description</label>
+                    <input id={`${lang}-description`} name="description" value={translation?.description ?? ""} maxlength="500" />
+                  </div>
+                  <div class="field span-full">
+                    <label for={`${lang}-body`}>MDX content</label>
+                    <textarea
+                      id={`${lang}-body`}
+                      class="code-editor"
+                      name="body"
+                      spellcheck="false"
+                      dir={lang === "ar" ? "rtl" : "ltr"}
+                    >{translation?.body ?? ""}</textarea>
+                    <p class="field-hint">
+                      Supports Markdown and the existing Exercise/Callout components. Import paths stay relative to the lesson file.
+                      {exercises.length > 0 && ` Detected exercises: ${exercises.map((item) => `#${item.n} ${item.level}/${item.type}`).join(", ")}.`}
+                    </p>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">Save translation</button>
+                  <span class="help-text">Last saved: {translation ? dateTime(translation.updatedAt) : "never"}</span>
+                </div>
+              </form>
+
+              <div class="form-actions" style="margin-block-start:.65rem">
+                <form data-api-form data-api-endpoint="/api/admin/content/" data-reload>
+                  <input type="hidden" name="entity" value="lesson" />
+                  <input type="hidden" name="action" value="translation.status" />
+                  <input type="hidden" name="lessonId" value={lesson.id} />
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="status" value={translation?.status === "published" ? "draft" : "published"} />
+                  <button class="btn btn-small btn-secondary" type="submit" disabled={!translation?.body}>
+                    {translation?.status === "published" ? "Unpublish this translation" : "Publish this translation"}
+                  </button>
+                </form>
+                <span class="help-text">Public builds include a translation only when both the lesson and the translation are published.</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Version history</h2><p>Last 12 snapshots for this lesson.</p></div></div>
+      {versions.length ? (
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Operation</th><th>Language</th><th>Actor</th><th></th></tr></thead>
+            <tbody>
+              {versions.map((version) => (
+                <tr>
+                  <td>{dateTime(Number(version.created_at))}</td>
+                  <td>{String(version.operation).replaceAll("_", " ")}</td>
+                  <td>{version.lang ? String(version.lang).toUpperCase() : "all"}</td>
+                  <td>{String(version.actor)}</td>
+                  <td class="table-actions">
+                    <form data-api-form data-api-endpoint="/api/admin/content/" data-confirm="Restore this version? Current content is snapshotted first.">
+                      <input type="hidden" name="entity" value="version" />
+                      <input type="hidden" name="action" value="restore" />
+                      <input type="hidden" name="versionId" value={String(version.id)} />
+                      <button class="btn btn-small btn-ghost" type="submit">Restore</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <div class="empty-state">No saved versions yet. Saving a translation or lesson detail creates one.</div>}
+    </section>
+  </div>
+</AdminLayout>

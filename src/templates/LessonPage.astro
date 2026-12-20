@@ -1,0 +1,12 @@
+---
+import type { CollectionEntry } from "astro:content";
+import Lesson from "../layouts/Lesson.astro";
+
+interface Props {
+  entry: CollectionEntry<"lessons">;
+}
+
+const { entry } = Astro.props;
+---
+
+<Lesson entry={entry} />

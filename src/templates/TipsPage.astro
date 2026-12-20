@@ -1,14 +1,12 @@
 ---
-import Base from "../../layouts/Base.astro";
-import { languages, type Lang } from "../../i18n/ui";
-import { getLangFromUrl, useTranslations } from "../../i18n/utils";
-
-export function getStaticPaths() {
-  return Object.keys(languages).map((lang) => ({ params: { lang } }));
-}
+import Base from "../layouts/Base.astro";
+import type { Lang } from "../i18n/ui";
+import { getLangFromUrl, useTranslations } from "../i18n/utils";
+import { getPublishedTips } from "../lib/admin/tips";
 
 const lang = getLangFromUrl(Astro.url) as Lang;
 const t = useTranslations(lang);
+const dbTips = await getPublishedTips(lang);
 
 const sections: Record<
   Lang,
@@ -130,6 +128,11 @@ const sections: Record<
   ],
 };
 
+const displaySections =
+  dbTips.length > 0
+    ? dbTips.map((tip) => ({ title: tip.title, ordered: tip.ordered, items: tip.items }))
+    : sections[lang];
+
 const escapeHtml = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
@@ -166,7 +169,7 @@ const inline = (value: string) =>
 
     <div class="tips-grid">
       {
-        sections[lang].map((section) => (
+        displaySections.map((section) => (
           <section class="tips-section">
             <h2>{section.title}</h2>
             {section.ordered ? (

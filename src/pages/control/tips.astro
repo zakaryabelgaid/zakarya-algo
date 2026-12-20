@@ -1,0 +1,94 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getTip, listTips } from "../../lib/admin/tips";
+
+export const prerender = false;
+
+const editId = Astro.url.searchParams.get("edit");
+const tips = await listTips();
+const editing = editId ? await getTip(editId) : null;
+---
+
+<AdminLayout title="Study Tips" description="Manage the study method, exam advice and debugging checklist.">
+  <div class="page-head">
+    <div><h1>Study Tips</h1><p>These sections appear on the public Tips page. Published entries are used on the next build.</p></div>
+    {editing && <a class="btn btn-secondary" href="/control/tips/">Cancel edit</a>}
+  </div>
+
+  <section class="card" style="margin-block-end:1rem">
+    <div class="card-head"><h2>{editing ? "Edit study tip" : "Add study tip"}</h2></div>
+    <div class="card-body">
+      <form data-api-form data-api-endpoint="/api/admin/content/" data-reload>
+        <input type="hidden" name="entity" value="tip" />
+        <input type="hidden" name="action" value="save" />
+        {editing && <input type="hidden" name="id" value={editing.id} />}
+        <div class="form-grid">
+          <div class="field">
+            <label for="tip-lang">Language</label>
+            <select id="tip-lang" name="lang">
+              {["fr", "ar", "en"].map((lang) => <option value={lang} selected={(editing?.lang ?? "fr") === lang}>{lang.toUpperCase()}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="tip-status">Status</label>
+            <select id="tip-status" name="status">
+              {["draft", "published", "archived"].map((status) => <option value={status} selected={(editing?.status ?? "published") === status}>{status}</option>)}
+            </select>
+          </div>
+          <div class="field span-2">
+            <label for="tip-title">Section title</label>
+            <input id="tip-title" name="title" value={editing?.title ?? ""} required maxlength="200" />
+          </div>
+          <div class="field span-full">
+            <label for="tip-items">Items (one per line)</label>
+            <textarea id="tip-items" name="items" class="code-editor" style="min-height:220px" dir="auto">{editing?.items.join("\n") ?? ""}</textarea>
+            <p class="field-hint">Backticks render as inline code and **double stars** render as bold on the public page.</p>
+          </div>
+          <div class="field">
+            <label for="tip-position">Position</label>
+            <input id="tip-position" name="position" type="number" min="0" max="999" value={editing?.position ?? tips.length} />
+          </div>
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:.45rem">
+              <input type="checkbox" name="ordered" checked={editing ? editing.ordered : true} /> Numbered list
+            </label>
+          </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save study tip</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>All study tips</h2><span class="badge">{tips.length}</span></div>
+    {tips.length ? (
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Title</th><th>Lang</th><th>Items</th><th>Status</th><th>Pos.</th><th></th></tr></thead>
+          <tbody>
+            {tips.map((tip) => (
+              <tr>
+                <td class="cell-title">{tip.title}</td>
+                <td><span class="badge">{tip.lang.toUpperCase()}</span></td>
+                <td>{tip.items.length} · {tip.ordered ? "numbered" : "bullets"}</td>
+                <td><span class:list={["badge", tip.status === "published" ? "badge-success" : tip.status === "archived" ? "badge-danger" : "badge-warning"]}>{tip.status}</span></td>
+                <td>{tip.position}</td>
+                <td>
+                  <div class="table-actions">
+                    <a class="btn btn-small btn-secondary" href={`/control/tips/?edit=${tip.id}`}>Edit</a>
+                    <form data-api-form data-api-endpoint="/api/admin/content/" data-reload data-confirm="Delete this study tip?">
+                      <input type="hidden" name="entity" value="tip" />
+                      <input type="hidden" name="action" value="delete" />
+                      <input type="hidden" name="id" value={tip.id} />
+                      <button class="btn btn-small btn-danger" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <div class="empty-state"><strong>No study tips yet.</strong>The public page keeps its built-in content until you add database entries.</div>}
+  </section>
+</AdminLayout>

@@ -1,0 +1,217 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getAnalyticsOverview, resolveRange } from "../../lib/analytics/query";
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const selected = params.get("range") ?? "7d";
+const range = resolveRange(selected, params.get("from"), params.get("to"));
+const overview = await getAnalyticsOverview(range);
+
+const nf = new Intl.NumberFormat("en");
+const format = (value: number | null | undefined) => nf.format(value ?? 0);
+const maxDaily = Math.max(1, ...overview.series.map((point) => point.views));
+const maxLesson = Math.max(1, ...overview.topLessons.map((item) => item.views));
+const maxPage = Math.max(1, ...overview.topPages.map((item) => item.views));
+const maxGroup = (items: { total: number }[]) => Math.max(1, ...items.map((item) => item.total));
+const ranges = [
+  ["today", "Today"],
+  ["yesterday", "Yesterday"],
+  ["7d", "7 days"],
+  ["30d", "30 days"],
+  ["90d", "90 days"],
+] as const;
+const metricRows = [
+  ["Page views", overview.pageviews],
+  ["Unique visitors", overview.visitors],
+  ["Sessions", overview.sessions],
+  ["Avg. engaged time", { current: Math.round(overview.engagement.current), previous: Math.round(overview.engagement.previous), change: overview.engagement.change }],
+] as const;
+---
+
+<AdminLayout title="Analytics" description="Privacy-first audience and lesson analytics.">
+  <div class="page-head">
+    <div>
+      <h1>Analytics</h1>
+      <p>Anonymous, first-party measurements. No raw IP addresses, no fingerprinting and no student accounts.</p>
+    </div>
+    <div class="page-head-actions">
+      <a class="btn btn-secondary" href={`/api/admin/analytics-export/?range=${range.key}`}>Export CSV</a>
+    </div>
+  </div>
+
+  <div class="filter-bar" role="group" aria-label="Date range">
+    {ranges.map(([key, label]) => (
+      <a class:list={["btn", "btn-small", range.key === key ? "btn-primary" : "btn-secondary"]} href={`/control/analytics/?range=${key}`}>
+        {label}
+      </a>
+    ))}
+    <form method="get" class="filter-bar" style="margin:0">
+      <input type="hidden" name="range" value="custom" />
+      <label class="sr-only" for="from">From</label>
+      <input id="from" name="from" type="date" value={params.get("from") ?? ""} />
+      <label class="sr-only" for="to">To</label>
+      <input id="to" name="to" type="date" value={params.get("to") ?? ""} />
+      <button class="btn btn-small btn-secondary" type="submit">Apply</button>
+    </form>
+  </div>
+
+  <div class="metric-grid">
+    {metricRows.map(([label, metric]) => (
+      <article class="metric-card">
+        <div class="metric-label">{label}</div>
+        <div class="metric-value">{format(metric.current)}</div>
+        <div class="metric-note">
+          <span class:list={["trend", metric.change === null ? "trend-flat" : metric.change > 0 ? "trend-up" : metric.change < 0 ? "trend-down" : "trend-flat"]}>
+            {metric.change === null ? "new" : `${metric.change > 0 ? "+" : ""}${metric.change}%`}
+          </span>{" "}
+          vs previous period
+        </div>
+      </article>
+    ))}
+    <article class="metric-card">
+      <div class="metric-label">Active now</div>
+      <div class="metric-value">{format(overview.activeNow)}</div>
+      <div class="metric-note">Sessions active in the last 5 minutes</div>
+    </article>
+    <article class="metric-card">
+      <div class="metric-label">New / returning</div>
+      <div class="metric-value">{format(overview.newVisitors)} / {format(overview.returning)}</div>
+      <div class="metric-note">Anonymous browsers</div>
+    </article>
+  </div>
+
+  <section class="card" style="margin-block-end:1rem">
+    <div class="card-head">
+      <div><h2>Traffic trend</h2><p>{range.label}</p></div>
+    </div>
+    <div class="card-body">
+      {overview.series.some((point) => point.views > 0) ? (
+        <div class="chart" role="img" aria-label="Daily page views">
+          {overview.series.map((point) => (
+            <div class="chart-bar-wrap" title={`${point.day}: ${point.views} views`}>
+              <span class="chart-bar" style={`height:${Math.max(2, Math.round((point.views / maxDaily) * 180))}px`}></span>
+              <span class="chart-label">{point.day.slice(5)}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div class="empty-state"><strong>No page views in this range.</strong>Data appears after the first visit to the public site.</div>
+      )}
+    </div>
+  </section>
+
+  <div class="dashboard-grid">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head"><h2>Lessons</h2><span class="badge">{overview.topLessons.length}</span></div>
+        <div class="card-body">
+          {overview.topLessons.length ? (
+            <ul class="rank-list">
+              {overview.topLessons.map((item) => (
+                <li>
+                  <div class="rank-row"><span>{item.title}</span><strong>{format(item.views)}</strong></div>
+                  <div class="rank-track"><span class="rank-fill" style={`width:${Math.round((item.views / maxLesson) * 100)}%`}></span></div>
+                </li>
+              ))}
+            </ul>
+          ) : <p class="help-text">No lesson views yet.</p>}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Top pages</h2></div>
+        <div class="table-wrap">
+          {overview.topPages.length ? (
+            <table class="data-table">
+              <thead><tr><th>Path</th><th>Views</th><th></th></tr></thead>
+              <tbody>
+                {overview.topPages.map((item) => (
+                  <tr>
+                    <td><code>{item.path}</code></td>
+                    <td><strong>{format(item.views)}</strong></td>
+                    <td style="width:34%"><div class="rank-track"><span class="rank-fill" style={`width:${Math.round((item.views / maxPage) * 100)}%`}></span></div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <div class="empty-state">No page views yet.</div>}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Search terms</h2><span class="badge badge-info">normalized</span></div>
+        <div class="table-wrap">
+          {overview.searches.length ? (
+            <table class="data-table">
+              <thead><tr><th>Query</th><th>Searches</th><th>No results</th></tr></thead>
+              <tbody>
+                {overview.searches.map((item) => (
+                  <tr><td>{item.query}</td><td>{format(item.total)}</td><td>{format(item.empty)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <div class="empty-state">No searches recorded.</div>}
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <div class="card-head"><h2>Languages</h2></div>
+        <div class="card-body">
+          <ul class="rank-list">
+            {(overview.languages.length ? overview.languages : [{ label: "No data", total: 0 }]).map((item) => (
+              <li>
+                <div class="rank-row"><span>{item.label}</span><strong>{format(item.total)}</strong></div>
+                <div class="rank-track"><span class="rank-fill" style={`width:${Math.round((item.total / maxGroup(overview.languages.length ? overview.languages : [{ total: 1 }])) * 100)}%`}></span></div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Devices</h2></div>
+        <div class="card-body">
+          <ul class="rank-list">
+            {(overview.devices.length ? overview.devices : [{ label: "No data", total: 0 }]).map((item) => (
+              <li><div class="rank-row"><span>{item.label}</span><strong>{format(item.total)}</strong></div></li>
+            ))}
+          </ul>
+          <hr class="divider" />
+          <h3 class="help-text">Browsers</h3>
+          <ul class="rank-list">
+            {(overview.browsers.length ? overview.browsers : [{ label: "No data", total: 0 }]).map((item) => (
+              <li><div class="rank-row"><span>{item.label}</span><strong>{format(item.total)}</strong></div></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Acquisition</h2></div>
+        <div class="card-body">
+          <ul class="rank-list">
+            {(overview.referrers.length ? overview.referrers : [{ label: "No data", total: 0 }]).map((item) => (
+              <li><div class="rank-row"><span>{item.label}</span><strong>{format(item.total)}</strong></div></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Exercise interactions</h2></div>
+        <div class="card-body">
+          <dl class="meta-list">
+            <div><dt>Hint reveals</dt><dd>{format(overview.exercises.hint)}</dd></div>
+            <div><dt>Solution reveals</dt><dd>{format(overview.exercises.solution)}</dd></div>
+            <div><dt>Marked done</dt><dd>{format(overview.exercises.done)}</dd></div>
+          </dl>
+          <p class="help-text" style="margin-block-start:.7rem">These are interactions, not proof that a student solved the exercise correctly.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</AdminLayout>

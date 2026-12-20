@@ -1,0 +1,86 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getSettings } from "../../lib/admin/settings";
+import { site } from "../../config/site";
+import { isDatabaseConfigured } from "../../lib/db/client";
+
+export const prerender = false;
+
+const settings = await getSettings();
+const value = (key: string, fallback = "") => settings[key] ?? fallback;
+const config = [
+  ["Database", isDatabaseConfigured()],
+  ["Admin username", Boolean(process.env.ADMIN_USERNAME)],
+  ["Password hash", Boolean(process.env.ADMIN_PASSWORD_HASH)],
+  ["Session secret", Boolean(process.env.ADMIN_SESSION_SECRET)],
+  ["Analytics secret", Boolean(process.env.ANALYTICS_HASH_SECRET || process.env.ADMIN_SESSION_SECRET)],
+  ["Deploy hook", Boolean(process.env.VERCEL_DEPLOY_HOOK_URL)],
+] as const;
+---
+
+<AdminLayout title="Settings" description="Public-facing configuration and operational status.">
+  <div class="page-head">
+    <div>
+      <h1>Settings</h1>
+      <p>Supported public settings. Changes are stored in the database and used by the next public build.</p>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="card">
+      <div class="card-head"><div><h2>Public website</h2><p>Contact, language and announcements.</p></div></div>
+      <div class="card-body">
+        <form data-api-form data-api-endpoint="/api/admin/content/">
+          <input type="hidden" name="entity" value="setting" />
+          <input type="hidden" name="action" value="saveMany" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="contact-email">Contact email</label>
+              <input id="contact-email" name="contact_email" type="email" value={value("contact_email", site.email)} />
+              <p class="field-hint">Used by the footer and the Ask me button.</p>
+            </div>
+            <div class="field">
+              <label for="default-language">Default language</label>
+              <select id="default-language" name="default_language">
+                {["fr", "ar", "en"].map((lang) => (
+                  <option value={lang} selected={value("default_language", "fr") === lang}>{lang.toUpperCase()}</option>
+                ))}
+              </select>
+              <p class="field-hint">Used when the browser language is not recognized.</p>
+            </div>
+            <div class="field span-full">
+              <label for="announcement-fr">Announcement · FR</label>
+              <textarea id="announcement-fr" name="announcement_fr" maxlength="1000">{value("announcement_fr")}</textarea>
+            </div>
+            <div class="field span-full">
+              <label for="announcement-ar">Announcement · AR</label>
+              <textarea id="announcement-ar" name="announcement_ar" maxlength="1000" dir="rtl">{value("announcement_ar")}</textarea>
+            </div>
+            <div class="field span-full">
+              <label for="announcement-en">Announcement · EN</label>
+              <textarea id="announcement-en" name="announcement_en" maxlength="1000">{value("announcement_en")}</textarea>
+            </div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Configuration status</h2><p>Only presence is shown, never values.</p></div></div>
+      <div class="card-body">
+        <dl class="meta-list">
+          {config.map(([label, present]) => (
+            <div>
+              <dt>{label}</dt>
+              <dd><span class:list={["badge", present ? "badge-success" : "badge-warning"]}>{present ? "configured" : "missing"}</span></dd>
+            </div>
+          ))}
+        </dl>
+        <p class="help-text" style="margin-block-start:.8rem">
+          Vercel environment variables are read at build and at runtime. A redeployment is required after changing them.
+        </p>
+      </div>
+    </section>
+  </div>
+</AdminLayout>

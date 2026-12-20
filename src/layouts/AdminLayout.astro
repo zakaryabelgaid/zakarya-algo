@@ -1,0 +1,243 @@
+---
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/600.css";
+import "@fontsource/noto-sans-arabic/400.css";
+import "@fontsource/noto-sans-arabic/600.css";
+import "../styles/admin.css";
+import { getAdminSession, getCsrfCookie } from "../lib/admin/session";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const session = await getAdminSession(Astro.cookies);
+const csrf = getCsrfCookie(Astro.cookies) ?? "";
+if (!session) {
+  // The middleware normally handles this. Keeping a guard here avoids
+  // rendering admin navigation with an invalid session.
+  throw new Error("Unauthorized");
+}
+const path = Astro.url.pathname;
+
+const nav = [
+  {
+    group: "Monitor",
+    items: [
+      {
+        href: "/control/dashboard/",
+        label: "Overview",
+        icon: "M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z",
+      },
+      {
+        href: "/control/analytics/",
+        label: "Analytics",
+        icon: "M4 19h16M7 16V9m5 7V5m5 11v-4",
+      },
+    ],
+  },
+  {
+    group: "Content",
+    items: [
+      {
+        href: "/control/lessons/",
+        label: "Lessons",
+        icon: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm3 4h8M8 12h8M8 16h5",
+      },
+      {
+        href: "/control/exercises/",
+        label: "Exercises",
+        icon: "m8 9-3 3 3 3m8-6 3 3-3 3m-2-9-4 12",
+      },
+      {
+        href: "/control/tips/",
+        label: "Study Tips",
+        icon: "M9 18h6m-5 3h4m-5-6a6 6 0 1 1 6 0c-1 .8-1 2-1 3H10c0-1 0-2.2-1-3Z",
+      },
+      {
+        href: "/control/cheatsheet/",
+        label: "Cheat Sheet",
+        icon: "M6 3h9l4 4v14H6V3Zm8 0v5h5M9 13h6M9 17h4",
+      },
+      {
+        href: "/control/resources/",
+        label: "Resources",
+        icon: "M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1m-1 8a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1",
+      },
+    ],
+  },
+  {
+    group: "Operations",
+    items: [
+      {
+        href: "/control/history/",
+        label: "Content History",
+        icon: "M12 8v5l3 2m6-3a9 9 0 1 1-3-6.7M21 4v5h-5",
+      },
+      {
+        href: "/control/activity/",
+        label: "Activity Log",
+        icon: "M3 12h4l2-6 4 12 2-6h6",
+      },
+      {
+        href: "/control/settings/",
+        label: "Settings",
+        icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8-3a8 8 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a8 8 0 0 0-2-1.2L15 3h-4l-.4 2.6a8 8 0 0 0-2 1.2l-2.5-1-2 3.4 2 1.6a8 8 0 0 0 0 2.4l-2 1.6 2 3.4 2.5-1a8 8 0 0 0 2 1.2L11 21h4l.4-2.6a8 8 0 0 0 2-1.2l2.5 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z",
+      },
+    ],
+  },
+];
+
+const isActive = (href: string) =>
+  href === "/control/lessons/" ? path.startsWith("/control/lessons/") : path === href;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="same-origin" />
+    <meta name="csrf-token" content={csrf} />
+    <title>{title} · Zakarya Algo Control Center</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      (() => {
+        try {
+          const theme = localStorage.getItem("za-admin-theme");
+          if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="admin-shell">
+      <div class="sidebar-overlay" data-sidebar-close aria-hidden="true"></div>
+
+      <aside class="admin-sidebar" aria-label="Admin navigation">
+        <a class="admin-brand" href="/control/dashboard/">
+          <span class="admin-brand-mark" aria-hidden="true">{"{ }"}</span>
+          <span>
+            <strong>Zakarya Algo</strong>
+            <span>Control Center</span>
+          </span>
+        </a>
+
+        <nav class="admin-nav">
+          {
+            nav.map((group) => (
+              <>
+                <p class="admin-nav-group">{group.group}</p>
+                {group.items.map((item) => (
+                  <a href={item.href} aria-current={isActive(item.href) ? "page" : undefined}>
+                    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d={item.icon}
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                    {item.label}
+                  </a>
+                ))}
+              </>
+            ))
+          }
+        </nav>
+
+        <div class="admin-sidebar-foot">
+          <a href="https://zakarya-algo.vercel.app/" target="_blank" rel="noopener noreferrer">
+            ↗ Open public website
+          </a>
+          <span>Private area · owner only</span>
+        </div>
+      </aside>
+
+      <div class="admin-main">
+        <header class="admin-topbar">
+          <button
+            class="icon-btn admin-menu-button"
+            type="button"
+            data-sidebar-open
+            aria-label="Open navigation"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <div class="admin-topbar-title">
+            <h1>{title}</h1>
+            {description && <p>{description}</p>}
+          </div>
+
+          <div class="admin-topbar-actions">
+            <button class="command-trigger" type="button" data-command-open>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+                <path d="m16 16 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span>Search</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+
+            <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle theme">
+              <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12.8A8.5 8.5 0 0 1 11.2 3a8.5 8.5 0 1 0 9.8 9.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              </svg>
+              <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
+                <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </button>
+
+            <span class="admin-user">
+              <span class="admin-avatar" aria-hidden="true">Z</span>
+              <span>Owner</span>
+            </span>
+
+            <button class="icon-btn" type="button" data-logout aria-label="Sign out" title="Sign out">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <main id="main" class="admin-content">
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <dialog class="command-dialog" data-command-dialog aria-label="Command menu">
+      <input class="command-input" type="search" placeholder="Jump to a section…" data-command-input />
+      <ul class="command-list">
+        {
+          nav.flatMap((group) => group.items).map((item) => (
+            <li data-command-item>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))
+        }
+        <li data-command-item><a href="https://zakarya-algo.vercel.app/" target="_blank" rel="noopener noreferrer">Open public website ↗</a></li>
+      </ul>
+    </dialog>
+
+    <div class="toast-region" data-toast-region aria-live="polite"></div>
+
+    <script>
+      import "../scripts/admin.ts";
+    </script>
+  </body>
+</html>

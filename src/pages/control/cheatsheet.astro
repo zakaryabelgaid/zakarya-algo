@@ -1,0 +1,89 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getCheatSection, listCheatSections } from "../../lib/admin/cheatsheet";
+
+export const prerender = false;
+
+const editId = Astro.url.searchParams.get("edit");
+const sections = await listCheatSections();
+const editing = editId ? await getCheatSection(editId) : null;
+---
+
+<AdminLayout title="Cheat Sheet" description="Extra printable C reference sections.">
+  <div class="page-head">
+    <div><h1>Cheat Sheet</h1><p>The core C syntax, format specifiers and Big-O tables stay in the page template. Add extra reference sections here.</p></div>
+    {editing && <a class="btn btn-secondary" href="/control/cheatsheet/">Cancel edit</a>}
+  </div>
+
+  <section class="card" style="margin-block-end:1rem">
+    <div class="card-head"><h2>{editing ? "Edit section" : "Add section"}</h2></div>
+    <div class="card-body">
+      <form data-api-form data-api-endpoint="/api/admin/content/" data-reload>
+        <input type="hidden" name="entity" value="cheat" />
+        <input type="hidden" name="action" value="save" />
+        {editing && <input type="hidden" name="id" value={editing.id} />}
+        <div class="form-grid">
+          <div class="field">
+            <label for="cheat-lang">Language</label>
+            <select id="cheat-lang" name="lang">
+              {["fr", "ar", "en"].map((lang) => <option value={lang} selected={(editing?.lang ?? "fr") === lang}>{lang.toUpperCase()}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="cheat-status">Status</label>
+            <select id="cheat-status" name="status">
+              {["draft", "published", "archived"].map((status) => <option value={status} selected={(editing?.status ?? "published") === status}>{status}</option>)}
+            </select>
+          </div>
+          <div class="field span-2">
+            <label for="cheat-title">Section title</label>
+            <input id="cheat-title" name="title" value={editing?.title ?? ""} required maxlength="200" />
+          </div>
+          <div class="field span-full">
+            <label for="cheat-body">Body (Markdown-like, HTML is escaped)</label>
+            <textarea id="cheat-body" name="body" class="code-editor" style="min-height:300px" dir="auto">{editing?.body ?? ""}</textarea>
+            <p class="field-hint">Supports headings, paragraphs, lists, fenced code and inline code. Raw HTML is displayed as text.</p>
+          </div>
+          <div class="field">
+            <label for="cheat-position">Position</label>
+            <input id="cheat-position" name="position" type="number" min="0" max="999" value={editing?.position ?? sections.length} />
+          </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save section</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Extra sections</h2><span class="badge">{sections.length}</span></div>
+    {sections.length ? (
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Title</th><th>Lang</th><th>Status</th><th>Pos.</th><th>Updated</th><th></th></tr></thead>
+          <tbody>
+            {sections.map((section) => (
+              <tr>
+                <td class="cell-title">{section.title}</td>
+                <td><span class="badge">{section.lang.toUpperCase()}</span></td>
+                <td><span class:list={["badge", section.status === "published" ? "badge-success" : section.status === "archived" ? "badge-danger" : "badge-warning"]}>{section.status}</span></td>
+                <td>{section.position}</td>
+                <td>{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(section.updatedAt))}</td>
+                <td>
+                  <div class="table-actions">
+                    <a class="btn btn-small btn-secondary" href={`/control/cheatsheet/?edit=${section.id}`}>Edit</a>
+                    <form data-api-form data-api-endpoint="/api/admin/content/" data-reload data-confirm="Delete this cheat sheet section?">
+                      <input type="hidden" name="entity" value="cheat" />
+                      <input type="hidden" name="action" value="delete" />
+                      <input type="hidden" name="id" value={section.id} />
+                      <button class="btn btn-small btn-danger" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <div class="empty-state"><strong>No extra sections.</strong>Add a section above.</div>}
+  </section>
+</AdminLayout>
