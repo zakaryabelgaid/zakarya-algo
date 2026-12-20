@@ -21,85 +21,104 @@ const canLogin = Boolean(config) && databaseReady;
 ---
 
 <AdminAuth title="Private access">
-  <section class="auth-card" aria-labelledby="auth-title">
-    <div class="auth-brand">
-      <span class="auth-logo" aria-hidden="true">{"{ }"}</span>
-      <span>
-        <strong>Zakarya Algo</strong>
-        <span>Private control center</span>
-      </span>
-    </div>
-
-    <h1 id="auth-title">Owner access</h1>
-    <p class="auth-intro">Sign in to manage lessons, resources, analytics and publishing.</p>
-
-    {
-      configError && (
-        <div class="notice notice-warning" role="status">
-          The control center is not configured yet. Add the required ADMIN_* environment
-          variables in Vercel, then redeploy.
-        </div>
-      )
-    }
-    {
-      !databaseReady && (
-        <div class="notice notice-warning" role="status">
-          The database is not configured yet. Add a remote libSQL/Turso
-          <code>DATABASE_URL</code> and <code>DATABASE_AUTH_TOKEN</code> in Vercel, then
-          redeploy.
-        </div>
-      )
-    }
-
-    <form class="auth-form" method="post" action="/api/admin/login/" data-login-form>
-      <div class="field">
-        <label for="admin-username">Username</label>
-        <input
-          id="admin-username"
-          name="username"
-          type="text"
-          autocomplete="username"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-          disabled={!canLogin}
-        />
+  <section class="auth-card auth-card-wide" aria-labelledby="auth-title">
+    <aside class="auth-aside">
+      <div class="auth-brand">
+        <span class="auth-logo" aria-hidden="true">{"{ }"}</span>
+        <span>
+          <strong>Zakarya Algo</strong>
+          <span>Private control center</span>
+        </span>
       </div>
 
-      <div class="field">
-        <label for="admin-password">Password</label>
-        <div class="password-wrap">
+      <p class="auth-aside-kicker">Owner-only workspace</p>
+      <h2>One quiet place to run everything.</h2>
+      <p class="auth-aside-text">
+        Lessons, translations, resources, publishing and real audience analytics, without
+        touching source files.
+      </p>
+
+      <ul class="auth-features">
+        <li><span>01</span><div><strong>Content control</strong><p>Edit FR, AR and EN independently.</p></div></li>
+        <li><span>02</span><div><strong>Real analytics</strong><p>Privacy-first audience and lesson signals.</p></div></li>
+        <li><span>03</span><div><strong>Safe publishing</strong><p>Versions, drafts and restore history.</p></div></li>
+      </ul>
+
+      <p class="auth-security"><span aria-hidden="true">●</span> Server-side sessions · no public link</p>
+    </aside>
+
+    <div class="auth-form-side">
+      <h1 id="auth-title">Owner access</h1>
+      <p class="auth-intro">Sign in to manage lessons, resources, analytics and publishing.</p>
+
+      {
+        configError && (
+          <div class="notice notice-warning" role="status">
+            The control center is not configured yet. Add the required ADMIN_* environment
+            variables in Vercel, then redeploy.
+          </div>
+        )
+      }
+      {
+        !databaseReady && (
+          <div class="notice notice-warning" role="status">
+            The database is not configured yet. Add a remote libSQL/Turso
+            <code>DATABASE_URL</code> and <code>DATABASE_AUTH_TOKEN</code> in Vercel, then
+            redeploy.
+          </div>
+        )
+      }
+
+      <form class="auth-form" method="post" action="/api/admin/login/" data-login-form>
+        <div class="field">
+          <label for="admin-username">Username</label>
           <input
-            id="admin-password"
-            name="password"
-            type="password"
-            autocomplete="current-password"
+            id="admin-username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
             required
             disabled={!canLogin}
           />
-          <button
-            class="password-toggle"
-            type="button"
-            data-password-toggle
-            aria-label="Show password"
-            aria-pressed="false"
-            disabled={!canLogin}
-          >
-            Show
-          </button>
         </div>
-      </div>
 
-      <button class="btn btn-primary auth-submit" type="submit" disabled={!canLogin}>
-        <span class="btn-label">Enter control center</span>
-        <span class="spinner" data-spinner hidden aria-hidden="true"></span>
-      </button>
+        <div class="field">
+          <label for="admin-password">Password</label>
+          <div class="password-wrap">
+            <input
+              id="admin-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              disabled={!canLogin}
+            />
+            <button
+              class="password-toggle"
+              type="button"
+              data-password-toggle
+              aria-label="Show password"
+              aria-pressed="false"
+              disabled={!canLogin}
+            >
+              Show
+            </button>
+          </div>
+        </div>
 
-      <p class="form-error" data-login-error role="alert" hidden></p>
-    </form>
+        <button class="btn btn-primary auth-submit" type="submit" disabled={!canLogin}>
+          <span class="btn-label">Enter control center</span>
+          <span class="spinner" data-spinner hidden aria-hidden="true"></span>
+        </button>
 
-    <p class="auth-foot">
-      <a href="https://zakarya-algo.vercel.app/">← Return to the public website</a>
-    </p>
+        <p class="form-error" data-login-error role="alert" hidden></p>
+      </form>
+
+      <p class="auth-foot">
+        <a href="https://zakarya-algo.vercel.app/">← Return to the public website</a>
+      </p>
+    </div>
   </section>
 </AdminAuth>

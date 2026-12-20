@@ -66,6 +66,7 @@ const groupLabel =
       <div class="lesson-layout">
         <article class="lesson-content" data-pagefind-body data-lesson-slug={entry.data.slug}>
           <header class="lesson-header">
+            <span class="lesson-watermark" aria-hidden="true">{String(entry.data.order).padStart(2, "0")}</span>
             <p class="lesson-kicker">{groupLabel}</p>
             <h1>{entry.data.title}</h1>
             <div class="lesson-meta">

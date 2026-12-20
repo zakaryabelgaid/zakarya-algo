@@ -64,14 +64,38 @@ const groups = [
 <Base title={t("nav.home")} description={lang === "ar" ? site.taglineAr : site.tagline}>
   <main id="main" data-pagefind-body>
     <section class="hero">
-      <div class="hero-inner">
-        <p class="hero-kicker">{t("home.heroKicker")}</p>
-        <h1>{site.name}</h1>
-        <p class="hero-tagline">{tagline}</p>
-        <p class="hero-text">{t("home.heroText")}</p>
-        <div class="hero-actions">
-          {first && <a class="btn btn-primary" href={`/${lang}/lessons/${first.data.slug}/`}>{t("home.start")}</a>}
-          <a class="btn btn-outline" href="#cours">{t("home.browse")}</a>
+      <div class="hero-inner hero-grid">
+        <div class="hero-copy">
+          <p class="hero-kicker">{t("home.heroKicker")}</p>
+          <h1>{site.name}</h1>
+          <p class="hero-tagline">{tagline}</p>
+          <p class="hero-text">{t("home.heroText")}</p>
+          <div class="hero-actions">
+            {first && <a class="btn btn-primary" href={`/${lang}/lessons/${first.data.slug}/`}>{t("home.start")}</a>}
+            <a class="btn btn-outline" href="#cours">{t("home.browse")}</a>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="code-window" aria-hidden="true">
+            <div class="code-window-bar">
+              <span class="window-dots"><i></i><i></i><i></i></span>
+              <span>pointeurs.c</span>
+              <span class="window-lang">C</span>
+            </div>
+            <pre class="hero-code" dir="ltr"><code><span class="tok-key">int</span> x = <span class="tok-num">5</span>, *p = &amp;x;
+<span class="tok-key">void</span> <span class="tok-fn">echanger</span>(<span class="tok-key">int</span> *a, <span class="tok-key">int</span> *b) &#123;
+  <span class="tok-key">int</span> tmp = *a;
+  *a = *b; *b = tmp;
+&#125;</code></pre>
+            <div class="code-window-output"><span>›</span> x = 5 · *p = 5</div>
+          </div>
+
+          <div class="hero-stats">
+            <div><strong>{lessons.length}</strong><span>{t("nav.lessons")}</span></div>
+            <div><strong>3</strong><span>{t("nav.language")}</span></div>
+            <div><strong>{lessons.length * 3}</strong><span>{t("lesson.exercises")}</span></div>
+          </div>
         </div>
       </div>
     </section>
@@ -84,10 +108,13 @@ const groups = [
 
       <div class="home-cards">
         {
-          groups.map((group) => (
+          groups.map((group, index) => (
             <section class="home-card" aria-labelledby={`group-${group.key}`}>
               <div class="home-card-head">
-                <h3 id={`group-${group.key}`}>{group.label}</h3>
+                <div class="home-card-title">
+                  <span class="home-card-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <h3 id={`group-${group.key}`}>{group.label}</h3>
+                </div>
                 <span class="home-card-count">{group.items.length}</span>
               </div>
               <ul class="lesson-list">
