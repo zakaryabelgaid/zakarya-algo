@@ -25,7 +25,7 @@ export function loadEnv(files = [".env.local", ".env"]) {
 
 export function getScriptDb() {
   loadEnv();
-  const url = process.env.DATABASE_URL ?? "file:.data/zakarya.db";
+  const url = process.env.DATABASE_URL ?? process.env.TURSO_DATABASE_URL ?? "file:.data/zakarya.db";
   if (process.env.VERCEL && url.startsWith("file:")) {
     throw new Error("A file database cannot be used on Vercel.");
   }
@@ -35,7 +35,7 @@ export function getScriptDb() {
   }
   return createClient({
     url,
-    authToken: process.env.DATABASE_AUTH_TOKEN || undefined,
+    authToken: process.env.DATABASE_AUTH_TOKEN ?? process.env.TURSO_AUTH_TOKEN ?? undefined,
   });
 }
 

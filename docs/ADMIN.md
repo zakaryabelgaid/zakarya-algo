@@ -43,8 +43,8 @@ Copy `.env.example` to `.env.local` for development. In production, add the valu
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | yes in production | Remote libSQL/Turso URL. Local: `file:.data/zakarya.db` |
-| `DATABASE_AUTH_TOKEN` | for remote DB | libSQL/Turso auth token |
+| `DATABASE_URL` / `TURSO_DATABASE_URL` | yes in production | Remote libSQL/Turso URL. Local: `file:.data/zakarya.db`. The Vercel Turso integration supplies `TURSO_DATABASE_URL`. |
+| `DATABASE_AUTH_TOKEN` / `TURSO_AUTH_TOKEN` | for remote DB | libSQL/Turso auth token. The Vercel Turso integration supplies `TURSO_AUTH_TOKEN`. |
 | `ADMIN_USERNAME` | yes | Owner login name |
 | `ADMIN_PASSWORD_HASH` | yes | Argon2id PHC hash generated locally |
 | `ADMIN_SESSION_SECRET` | yes | At least 32 random characters; HMAC for session/CSRF/IP hashes |

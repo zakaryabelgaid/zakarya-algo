@@ -16,7 +16,8 @@ function localDefaultUrl(): string {
 }
 
 export function databaseUrl(): string | undefined {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const configured = process.env.DATABASE_URL ?? process.env.TURSO_DATABASE_URL;
+  if (configured) return configured;
   if (process.env.VERCEL) return undefined;
   return localDefaultUrl();
 }
@@ -51,7 +52,7 @@ export function getDb(): Client {
 
   client = createClient({
     url,
-    authToken: process.env.DATABASE_AUTH_TOKEN || undefined,
+    authToken: process.env.DATABASE_AUTH_TOKEN ?? process.env.TURSO_AUTH_TOKEN ?? undefined,
   });
   return client;
 }
