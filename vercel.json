@@ -3,7 +3,8 @@
   "trailingSlash": true,
   "rewrites": [
     { "source": "/_control", "destination": "/control/" },
-    { "source": "/_control/:path*", "destination": "/control/:path*/" }
+    { "source": "/_control/", "destination": "/control/" },
+    { "source": "/_control/:path*", "destination": "/control/:path*" }
   ],
   "headers": [
     {
