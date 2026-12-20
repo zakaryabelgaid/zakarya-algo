@@ -99,7 +99,11 @@ document.querySelectorAll<HTMLFormElement>("[data-login-form]").forEach((form) =
             ? "Too many attempts. Please wait and try again."
             : code === "admin_not_configured"
               ? "The control center is not configured yet."
-              : "Unable to sign in right now. Please try again.";
+              : code === "database_not_configured"
+                ? "The database is not configured yet."
+                : code === "internal_error"
+                  ? "Server error. Check the deployment logs."
+                  : "Unable to sign in right now. Please try again.";
       errorBox.hidden = false;
       submit.disabled = false;
       if (spinner) spinner.hidden = true;

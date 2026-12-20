@@ -2,6 +2,7 @@
 import AdminAuth from "../../layouts/AdminAuth.astro";
 import { getAdminSession } from "../../lib/admin/session";
 import { tryGetAdminConfig } from "../../lib/admin/config";
+import { isDatabaseConfigured } from "../../lib/db/client";
 
 export const prerender = false;
 
@@ -15,6 +16,8 @@ if (session) return Astro.redirect("/control/dashboard/");
 
 const { config, error } = tryGetAdminConfig();
 const configError = Boolean(error) || Astro.url.searchParams.get("error") === "config";
+const databaseReady = isDatabaseConfigured();
+const canLogin = Boolean(config) && databaseReady;
 ---
 
 <AdminAuth title="Private access">
@@ -33,8 +36,17 @@ const configError = Boolean(error) || Astro.url.searchParams.get("error") === "c
     {
       configError && (
         <div class="notice notice-warning" role="status">
-          The control center is not configured yet. Add the required ADMIN_* and database
-          environment variables in Vercel, then redeploy.
+          The control center is not configured yet. Add the required ADMIN_* environment
+          variables in Vercel, then redeploy.
+        </div>
+      )
+    }
+    {
+      !databaseReady && (
+        <div class="notice notice-warning" role="status">
+          The database is not configured yet. Add a remote libSQL/Turso
+          <code>DATABASE_URL</code> and <code>DATABASE_AUTH_TOKEN</code> in Vercel, then
+          redeploy.
         </div>
       )
     }
@@ -50,7 +62,7 @@ const configError = Boolean(error) || Astro.url.searchParams.get("error") === "c
           autocapitalize="none"
           spellcheck="false"
           required
-          disabled={!config}
+          disabled={!canLogin}
         />
       </div>
 
@@ -63,7 +75,7 @@ const configError = Boolean(error) || Astro.url.searchParams.get("error") === "c
             type="password"
             autocomplete="current-password"
             required
-            disabled={!config}
+            disabled={!canLogin}
           />
           <button
             class="password-toggle"
@@ -71,14 +83,14 @@ const configError = Boolean(error) || Astro.url.searchParams.get("error") === "c
             data-password-toggle
             aria-label="Show password"
             aria-pressed="false"
-            disabled={!config}
+            disabled={!canLogin}
           >
             Show
           </button>
         </div>
       </div>
 
-      <button class="btn btn-primary auth-submit" type="submit" disabled={!config}>
+      <button class="btn btn-primary auth-submit" type="submit" disabled={!canLogin}>
         <span class="btn-label">Enter control center</span>
         <span class="spinner" data-spinner hidden aria-hidden="true"></span>
       </button>
