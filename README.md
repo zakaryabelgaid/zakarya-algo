@@ -122,7 +122,7 @@ zakarya-algo/
 5. Click **Deploy**. Every `git push` to the connected branch redeploys automatically.
 6. Optional: add a custom domain in **Project Settings → Domains**.
 
-The included `vercel.json` enables clean URLs, trailing slashes, `/_control` rewrites, security headers and long-term caching for Astro assets.
+The included `vercel.json` enables clean URLs, trailing slashes, security headers and long-term caching for Astro assets. A discreet `/_control/` entry redirects to the private login at `/control/`.
 
 The configured public URL is `https://zakarya-algo.vercel.app` and the GitHub repository is
 `https://github.com/zakaryabelgaid/zakarya-algo`. The Vercel project is named `zakarya-algo`.

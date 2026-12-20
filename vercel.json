@@ -1,11 +1,6 @@
 {
   "cleanUrls": true,
   "trailingSlash": true,
-  "rewrites": [
-    { "source": "/_control", "destination": "/control/" },
-    { "source": "/_control/", "destination": "/control/" },
-    { "source": "/_control/:path*", "destination": "/control/:path*" }
-  ],
   "headers": [
     {
       "source": "/(.*)",

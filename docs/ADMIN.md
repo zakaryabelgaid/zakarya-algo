@@ -66,7 +66,7 @@ The script asks for the password twice with hidden input and prints only the Arg
 ## 5. Access
 
 - Hidden keyboard entry on public pages: **Alt + Shift + Z**.
-- Direct private routes: `/control/` (and the `/_control` Vercel rewrite).
+- Direct private routes: `/control/` (and the discreet `/_control/` entry, which redirects there).
 - The shortcut does not authenticate anyone; it only opens the login page. It is ignored while typing in an input, textarea, select or content-editable element.
 - Admin pages are marked `noindex, nofollow` and are excluded from the sitemap and Pagefind.
 
